@@ -4,6 +4,7 @@ import appeng.api.ids.AEComponents
 import appeng.api.implementations.blockentities.IWirelessAccessPoint
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.actions.OpenAE2Action
+import com.nbp.cobblemon_smartphone.actions.OpenAE2CraftingAction
 import com.nbp.cobblemon_smartphone.api.SmartphoneStorageLink
 import com.nbp.cobblemon_smartphone.upgrade.hasUpgrade
 import net.minecraft.core.GlobalPos
@@ -40,7 +41,11 @@ object AE2Link : SmartphoneStorageLink {
             return InteractionResult.FAIL
         }
 
-        if (!smartphoneStack.hasUpgrade(OpenAE2Action.UPGRADE_NBT_KEY)) {
+        val hasAE2Upgrade = smartphoneStack.hasUpgrade(OpenAE2Action.UPGRADE_NBT_KEY) ||
+            smartphoneStack.hasUpgrade(OpenAE2CraftingAction.UPGRADE_NBT_KEY) ||
+            CobblemonSmartphone.config.ignoreUpgrades.contains(OpenAE2Action.id) ||
+            CobblemonSmartphone.config.ignoreUpgrades.contains(OpenAE2CraftingAction.id)
+        if (!hasAE2Upgrade) {
             player?.displayClientMessage(
                 Component.translatable("message.nbp.ae2.no_ae2_upgrade").withColor(0xfd0100),
                 true

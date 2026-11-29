@@ -48,7 +48,7 @@ object AE2AccessImpl : AE2Access {
         stack.has(AEComponents.WIRELESS_LINK_TARGET)
 
     override fun isReachable(player: ServerPlayer, stack: ItemStack): Boolean {
-        val item = wirelessTerminalItem() ?: return false
+        val item = wirelessTerminalItem() ?: wirelessCraftingTerminalItem() ?: return false
         return item.getLinkedGrid(stack, player.level(), null) != null
     }
 
