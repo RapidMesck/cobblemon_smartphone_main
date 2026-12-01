@@ -31,7 +31,13 @@ object RequestSpeciesDetailHandler : ServerNetworkPacketHandler<RequestSpeciesDe
                 SpeciesDetailResponsePacket(
                     packet.requestId, packet.speciesId, status, details
                 ).sendToPlayer(player)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                CobblemonSmartphone.LOGGER.error(
+                    "[PokeInfo] Failed to build species detail for '{}' (player {})",
+                    packet.speciesId,
+                    player.scoreboardName,
+                    e
+                )
                 SpeciesDetailResponsePacket(
                     packet.requestId, packet.speciesId,
                     SpeciesDetailResponsePacket.Status.ERROR, emptyList()

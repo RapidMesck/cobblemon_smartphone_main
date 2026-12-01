@@ -22,10 +22,25 @@ object RequestSpeciesListHandler : ServerNetworkPacketHandler<RequestSpeciesList
                 return@execute
             }
             val response = runCatching { PokeInfoDataProvider.all() }
+                .onFailure { e ->
+                    CobblemonSmartphone.LOGGER.error(
+                        "[PokeInfo] Failed to build species list for player {}",
+                        player.scoreboardName,
+                        e
+                    )
+                }
+            val species = response.getOrDefault(emptyList())
+            if (response.isSuccess && species.isEmpty()) {
+                CobblemonSmartphone.LOGGER.warn(
+                    "[PokeInfo] Species list is empty for player {} (requestId={})",
+                    player.scoreboardName,
+                    packet.requestId
+                )
+            }
             SpeciesListResponsePacket(
                 packet.requestId,
                 if (response.isSuccess) SpeciesListResponsePacket.Status.SUCCESS else SpeciesListResponsePacket.Status.ERROR,
-                response.getOrDefault(emptyList())
+                species
             ).sendToPlayer(player)
         }
     }

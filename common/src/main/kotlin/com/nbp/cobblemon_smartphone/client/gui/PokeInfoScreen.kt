@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.client.gui
 
 import com.cobblemon.mod.common.CobblemonSounds
 import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
+import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.client.PokeInfoClientState
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdAlign
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdBackground
@@ -222,10 +223,21 @@ class PokeInfoScreen(
                     allSpecies = response.species
                     onSearchChanged(stateStore.getInputText(SEARCH_INPUT_ID))
                 }
-                SpeciesListResponsePacket.Status.RATE_LIMITED -> listErrorKey = "cobblemon_smartphone.pokeinfo.error.rate_limited"
-                SpeciesListResponsePacket.Status.ERROR -> listErrorKey = "cobblemon_smartphone.pokeinfo.error.server"
+                SpeciesListResponsePacket.Status.RATE_LIMITED -> {
+                    CobblemonSmartphone.LOGGER.warn("[PokeInfo] Species list request {} was rate-limited", listRequestId)
+                    listErrorKey = "cobblemon_smartphone.pokeinfo.error.rate_limited"
+                }
+                SpeciesListResponsePacket.Status.ERROR -> {
+                    CobblemonSmartphone.LOGGER.warn("[PokeInfo] Species list request {} returned server ERROR", listRequestId)
+                    listErrorKey = "cobblemon_smartphone.pokeinfo.error.server"
+                }
             }
         } else if (System.currentTimeMillis() - listRequestStartedAt >= REQUEST_TIMEOUT_MS) {
+            CobblemonSmartphone.LOGGER.warn(
+                "[PokeInfo] Species list request {} timed out after {}ms",
+                listRequestId,
+                REQUEST_TIMEOUT_MS
+            )
             listLoading = false
             listErrorKey = "cobblemon_smartphone.pokeinfo.error.timeout"
         }

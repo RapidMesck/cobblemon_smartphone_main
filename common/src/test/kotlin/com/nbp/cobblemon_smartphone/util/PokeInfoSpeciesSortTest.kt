@@ -17,4 +17,16 @@ class PokeInfoSpeciesSortTest {
         assertFalse(PokeInfoDataProvider.isCanonicalSpecies(barundaLabels))
         assertFalse(PokeInfoDataProvider.isCanonicalSpecies(customMonLabels))
     }
+
+    @Test
+    fun `canonical species identification tolerates null labels from malformed datapacks`() {
+        val labelsWithNull = listOf("gen1", null, "starter")
+        val betaWithNull = listOf(null, "gen1beta")
+        val onlyNulls = listOf<String?>(null, null)
+
+        assertTrue(PokeInfoDataProvider.isCanonicalSpecies(labelsWithNull))
+        assertFalse(PokeInfoDataProvider.isCanonicalSpecies(betaWithNull))
+        assertFalse(PokeInfoDataProvider.isCanonicalSpecies(onlyNulls))
+        assertFalse(PokeInfoDataProvider.isCanonicalSpecies(null as Collection<String?>?))
+    }
 }

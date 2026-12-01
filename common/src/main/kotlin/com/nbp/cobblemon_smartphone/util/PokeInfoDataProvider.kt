@@ -15,6 +15,7 @@ import com.cobblemon.mod.common.api.spawning.TimeRange
 import com.cobblemon.mod.common.api.spawning.condition.SpawningCondition
 import com.cobblemon.mod.common.api.spawning.detail.PokemonSpawnDetail
 import com.cobblemon.mod.common.pokemon.requirements.*
+import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import net.minecraft.resources.ResourceLocation
 
 object PokeInfoDataProvider {
@@ -98,13 +99,15 @@ object PokeInfoDataProvider {
         "gen1", "gen2", "gen3", "gen4", "gen5", "gen6", "gen7", "gen7b", "gen8", "gen8a", "gen9"
     )
 
-    fun isCanonicalSpecies(labels: Collection<String>): Boolean {
-        val hasGen = labels.any { it in CANONICAL_GEN_LABELS }
-        val isBetaOrCustom = labels.any { it.contains("beta", ignoreCase = true) }
+    fun isCanonicalSpecies(labels: Collection<String?>?): Boolean {
+        if (labels.isNullOrEmpty()) return false
+        val hasGen = labels.any { it != null && it in CANONICAL_GEN_LABELS }
+        val isBetaOrCustom = labels.any { it != null && it.contains("beta", ignoreCase = true) }
         return hasGen && !isBetaOrCustom
     }
 
-    fun isCanonicalSpecies(species: Species): Boolean = isCanonicalSpecies(species.labels)
+    fun isCanonicalSpecies(species: Species): Boolean =
+        runCatching { isCanonicalSpecies(species.labels) }.getOrDefault(false)
 
     fun findSpecies(speciesId: String): Species? {
         val trimmed = speciesId.trim()
@@ -151,15 +154,37 @@ object PokeInfoDataProvider {
             val isCanonical: Boolean
         )
 
-        return PokemonSpecies.implemented.map { species ->
-            val info = SpeciesInfo(
-                speciesId = species.resourceIdentifier.toString(),
-                name = species.name,
-                dexNumber = species.nationalPokedexNumber,
-                primaryType = species.primaryType.name,
-                secondaryType = species.secondaryType?.name
-            )
-            SortableSpecies(info, isCanonicalSpecies(species))
+        val implemented = PokemonSpecies.implemented
+        var skipped = 0
+
+        val result = implemented.mapNotNull { species ->
+            runCatching {
+                val speciesId = species.resourceIdentifier?.toString()?.takeIf { it.isNotBlank() }
+                    ?: return@runCatching null
+                val name = (species.name as String?)?.takeIf { it.isNotBlank() }
+                    ?: species.resourceIdentifier.path
+                val primaryType = runCatching { (species.primaryType as Any?)?.let { species.primaryType.name } }
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "normal"
+                val secondaryType = runCatching { species.secondaryType?.name }
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                val info = SpeciesInfo(
+                    speciesId = speciesId,
+                    name = name,
+                    dexNumber = species.nationalPokedexNumber,
+                    primaryType = primaryType,
+                    secondaryType = secondaryType
+                )
+                SortableSpecies(info, isCanonicalSpecies(species))
+            }.onFailure { e ->
+                skipped++
+                if (skipped <= 10) {
+                    val id = runCatching { species.resourceIdentifier?.toString() }.getOrNull() ?: "<unknown>"
+                    CobblemonSmartphone.LOGGER.warn("[PokeInfo] Skipping malformed species '{}'", id, e)
+                }
+            }.getOrNull()
         }.sortedWith(
             compareBy<SortableSpecies> {
                 if (it.info.dexNumber > 0) it.info.dexNumber else Int.MAX_VALUE
@@ -171,6 +196,15 @@ object PokeInfoDataProvider {
                 it.info.speciesId
             }
         ).map { it.info }
+
+        if (skipped > 0) {
+            CobblemonSmartphone.LOGGER.warn(
+                "[PokeInfo] Skipped {} malformed species out of {} implemented",
+                skipped,
+                implemented.size
+            )
+        }
+        return result
     }
 
     fun search(query: String): List<SpeciesInfo> {
@@ -202,7 +236,18 @@ object PokeInfoDataProvider {
         val species = findSpecies(speciesId) ?: return emptyList()
         return (listOf(species.standardForm) + species.forms)
             .distinctBy { it.name.lowercase() }
-            .map { buildDetail(species, it.name) }
+            .mapNotNull { form ->
+                runCatching { buildDetail(species, form.name) }
+                    .onFailure { e ->
+                        CobblemonSmartphone.LOGGER.warn(
+                            "[PokeInfo] Skipping malformed form '{}' for species '{}'",
+                            form.name,
+                            species.resourceIdentifier,
+                            e
+                        )
+                    }
+                    .getOrNull()
+            }
     }
 
     fun getAllDetails(dexNumber: Int): List<SpeciesDetail> {
@@ -292,8 +337,13 @@ object PokeInfoDataProvider {
             speciesId = species.resourceIdentifier.toString(),
             name = species.name,
             dexNumber = species.nationalPokedexNumber,
-            primaryType = f.primaryType.name,
-            secondaryType = f.secondaryType?.name,
+            primaryType = runCatching { (f.primaryType as Any?)?.let { f.primaryType.name } }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: "normal",
+            secondaryType = runCatching { f.secondaryType?.name }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() },
             height = f.height,
             weight = f.weight,
             baseStats = StatsInfo(
