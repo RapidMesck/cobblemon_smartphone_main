@@ -66,9 +66,14 @@ class SocialPostDetailScreen(
         SocialFeedCache.posts().find { it.id == post.id }?.let { post = it }
 
         // Floating Island Header
+        val headerSubtitle = if (post.hasCustomAuthorDisplayName) {
+            "${post.effectiveAuthorName} (@${post.authorName})"
+        } else {
+            post.authorName
+        }
         builder.appHeader(
             title = lang("post_detail"),
-            subtitle = post.authorName,
+            subtitle = headerSubtitle,
             icon = HdIconAtlas.Icon.FEED,
             iconColor = HdColorSpec.Token("primary")
         )
@@ -234,8 +239,11 @@ class SocialPostDetailScreen(
                     }
                     this.tooltip = Component.translatable("cobblemon_smartphone.tooltip.social_view_profile").string
                     ab.avatar(comment.authorUuid, comment.authorName, comment.skinUrl, size = 18f)
-                    ab.text(comment.authorName, size = 9.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark")) {
-                        width = HdSizeSpec.Weight(1f)
+                    ab.row(gap = 4f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Weight(1f)) { nameRow ->
+                        nameRow.text(comment.effectiveAuthorName, size = 9.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                        if (comment.hasCustomAuthorDisplayName) {
+                            nameRow.text("@${comment.authorName}", size = 7.6f, color = HdColorSpec.Token("text_dark_muted"))
+                        }
                     }
                 }
                 hb.text(relativeTime(comment.timestamp), size = 8f, color = HdColorSpec.Token("text_dark_muted"))

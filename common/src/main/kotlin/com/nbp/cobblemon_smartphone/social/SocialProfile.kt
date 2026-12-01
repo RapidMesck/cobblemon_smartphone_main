@@ -29,8 +29,15 @@ data class SocialProfile(
     var battleLosses: Int = 0,
     var tradesCompleted: Int = 0,
     var shiniesCaught: Int = 0,
-    var legendariesCaught: Int = 0
+    var legendariesCaught: Int = 0,
+    var displayName: String = ""
 ) {
+    val effectiveDisplayName: String
+        get() = displayName.ifBlank { name }
+
+    val hasCustomDisplayName: Boolean
+        get() = displayName.isNotBlank() && displayName != name
+
     fun toNbt(): CompoundTag {
         val tag = CompoundTag()
         tag.putUUID(UUID_KEY, uuid)
@@ -69,6 +76,7 @@ data class SocialProfile(
         if (tradesCompleted > 0) tag.putInt(TRADES_COMPLETED_KEY, tradesCompleted)
         if (shiniesCaught > 0) tag.putInt(SHINIES_CAUGHT_KEY, shiniesCaught)
         if (legendariesCaught > 0) tag.putInt(LEGENDARIES_CAUGHT_KEY, legendariesCaught)
+        if (displayName.isNotEmpty()) tag.putString(DISPLAY_NAME_KEY, displayName)
 
         return tag
     }
@@ -77,6 +85,21 @@ data class SocialProfile(
         const val MAX_TEAM_SIZE = 6
         const val MAX_BIO_LENGTH = 150
         const val MAX_STATUS_LENGTH = 40
+        const val MAX_DISPLAY_NAME_LENGTH = 32
+
+        private val FORMATTING_CODE_REGEX = Regex("§.")
+        private val CONTROL_CHAR_REGEX = Regex("[\\u0000-\\u001F\\u007F]")
+        private val MULTI_SPACE_REGEX = Regex("\\s+")
+
+        fun sanitizeDisplayName(raw: String): String {
+            return raw
+                .replace(FORMATTING_CODE_REGEX, "")
+                .replace("§", "")
+                .replace(CONTROL_CHAR_REGEX, "")
+                .replace(MULTI_SPACE_REGEX, " ")
+                .trim()
+                .take(MAX_DISPLAY_NAME_LENGTH)
+        }
 
         val ALLOWED_BANNER_TYPES: Set<String> = setOf(
             "fire", "water", "grass", "electric", "ice", "fighting",
@@ -108,6 +131,7 @@ data class SocialProfile(
         private const val TRADES_COMPLETED_KEY = "trades_completed"
         private const val SHINIES_CAUGHT_KEY = "shinies_caught"
         private const val LEGENDARIES_CAUGHT_KEY = "legendaries_caught"
+        private const val DISPLAY_NAME_KEY = "display_name"
 
         fun fromNbt(tag: CompoundTag): SocialProfile? {
             if (!tag.hasUUID(UUID_KEY)) return null
@@ -159,6 +183,7 @@ data class SocialProfile(
             val tradesCompleted = if (tag.contains(TRADES_COMPLETED_KEY)) tag.getInt(TRADES_COMPLETED_KEY) else 0
             val shiniesCaught = if (tag.contains(SHINIES_CAUGHT_KEY)) tag.getInt(SHINIES_CAUGHT_KEY) else 0
             val legendariesCaught = if (tag.contains(LEGENDARIES_CAUGHT_KEY)) tag.getInt(LEGENDARIES_CAUGHT_KEY) else 0
+            val displayName = if (tag.contains(DISPLAY_NAME_KEY)) sanitizeDisplayName(tag.getString(DISPLAY_NAME_KEY)) else ""
 
             return SocialProfile(
                 uuid = uuid,
@@ -179,7 +204,8 @@ data class SocialProfile(
                 battleLosses = battleLosses,
                 tradesCompleted = tradesCompleted,
                 shiniesCaught = shiniesCaught,
-                legendariesCaught = legendariesCaught
+                legendariesCaught = legendariesCaught,
+                displayName = displayName
             )
         }
     }

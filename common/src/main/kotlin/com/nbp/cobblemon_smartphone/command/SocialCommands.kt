@@ -85,6 +85,14 @@ object SocialCommands {
                         .requires { it.hasPermission(OP_PERMISSION_LEVEL) }
                         .executes { clearReports(it) }
                 )
+                .then(
+                    Commands.literal("resetname")
+                        .requires { it.hasPermission(OP_PERMISSION_LEVEL) }
+                        .then(
+                            Commands.argument("targets", GameProfileArgument.gameProfile())
+                                .executes { resetDisplayName(it) }
+                        )
+                )
         )
 
         // Also register /smartphone accept / decline as an intuitive alias
@@ -168,5 +176,30 @@ object SocialCommands {
         val count = SocialData.get(server).clearReports()
         source.sendSuccess({ Component.translatable("commands.nbp.social.cleared_reports", count) }, true)
         return count
+    }
+
+    private fun resetDisplayName(context: CommandContext<CommandSourceStack>): Int {
+        val source = context.source
+        val server = source.server
+        val profiles = GameProfileArgument.getGameProfiles(context, "targets")
+        val data = SocialData.get(server)
+
+        var resetCount = 0
+        profiles.forEach { profile ->
+            data.clearDisplayName(profile.id)
+            server.playerList.getPlayer(profile.id)?.let { onlinePlayer ->
+                com.nbp.cobblemon_smartphone.network.handler.RequestProfileHandler.sendProfileResponse(
+                    server,
+                    onlinePlayer,
+                    profile.id
+                )
+            }
+            resetCount++
+            source.sendSuccess(
+                { Component.translatable("commands.nbp.social.reset_display_name", profile.name) },
+                true
+            )
+        }
+        return resetCount
     }
 }

@@ -100,11 +100,15 @@ class SocialProfileScreen(
 
     override fun buildContent(theme: SmartphoneTheme, builder: HdBuilder) {
         val profile = SocialProfileCache.getProfile(targetUuid)
-        val displayName = profile?.name?.ifBlank { fallbackName } ?: fallbackName.ifBlank { lang("profile") }
+        val displayName = profile?.effectiveDisplayName?.ifBlank { fallbackName } ?: fallbackName.ifBlank { lang("profile") }
 
         builder.appHeader(
             title = if (isOwnProfile) lang("my_profile") else displayName,
-            subtitle = if (editing) lang("edit_profile") else (profile?.status?.ifBlank { lang("trainer_role") } ?: lang("profile")),
+            subtitle = when {
+                editing -> lang("edit_profile")
+                profile?.hasCustomDisplayName == true -> "@${profile.name}"
+                else -> profile?.status?.ifBlank { lang("trainer_role") } ?: lang("profile")
+            },
             icon = HdIconAtlas.Icon.USER,
             iconColor = HdColorSpec.Token("primary")
         ) { hb ->
@@ -241,11 +245,18 @@ class SocialProfileScreen(
 
                     topRow.column(gap = 2f, width = HdSizeSpec.Weight(1f)) { info ->
                         info.text(
-                            profile.name.ifBlank { fallbackName.ifBlank { lang("profile") } },
+                            profile.effectiveDisplayName.ifBlank { fallbackName.ifBlank { lang("profile") } },
                             size = 11.2f,
                             weight = HdTextLayout.Weight.BOLD,
                             color = HdColorSpec.Token("text_dark")
                         )
+                        if (profile.hasCustomDisplayName) {
+                            info.text(
+                                "@${profile.name}",
+                                size = 8.0f,
+                                color = HdColorSpec.Token("text_dark_muted")
+                            )
+                        }
                         info.text(
                             profile.status.ifBlank { lang("trainer_role") },
                             size = 8.4f,
@@ -405,7 +416,7 @@ class SocialProfileScreen(
                 onClick = {
                     playClickSound()
                     Minecraft.getInstance().setScreen(
-                        DmThreadScreen(color, smartphoneStack, profile.uuid, profile.name)
+                        DmThreadScreen(color, smartphoneStack, profile.uuid, profile.effectiveDisplayName)
                     )
                 }
             }
@@ -654,7 +665,8 @@ class SocialProfileScreen(
                                 syncTeamAction = 1,
                                 showTeam = profile.showTeam,
                                 acceptInteractions = profile.acceptInteractions,
-                                dmMutualOnly = profile.dmMutualOnly
+                                dmMutualOnly = profile.dmMutualOnly,
+                                displayName = profile.displayName
                             ).sendToServer()
                         }
                     }
@@ -794,7 +806,12 @@ class SocialProfileScreen(
             cb.row(gap = 8f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { rb ->
                 rb.avatar(trainer.uuid, trainer.name, trainer.skinUrl, size = 26f)
                 rb.column(gap = 1f, width = HdSizeSpec.Weight(1f)) { tb ->
-                    tb.text(trainer.name, size = 10f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                    tb.row(gap = 4f, crossAlign = HdAlign.CENTER) { nameRow ->
+                        nameRow.text(trainer.effectiveDisplayName, size = 10f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                        if (trainer.hasCustomDisplayName) {
+                            nameRow.text("@${trainer.name}", size = 7.6f, color = HdColorSpec.Token("text_dark_muted"))
+                        }
+                    }
                     tb.text(
                         trainer.status.ifBlank { lang("trainer_role") },
                         size = 7.8f,
@@ -815,8 +832,36 @@ class SocialProfileScreen(
     }
 
     private fun buildEditForm(sb: HdBuilder, profile: SocialProfileView, theme: SmartphoneTheme) {
-        // 1. Bio & Status
+        // 1. Display Name, Bio & Status
         sb.card(gap = 7f, padding = HdPadding.all(10f), radius = 11f) { card ->
+            if (SocialClientSession.capabilities.allowCustomDisplayNames) {
+                card.row(gap = 4f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { hdr ->
+                    hdr.text(lang("display_name"), size = 8.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("primary")) {
+                        width = HdSizeSpec.Weight(1f)
+                    }
+                    hdr.text("@${profile.name}", size = 7.4f, color = HdColorSpec.Token("text_dark_muted"))
+                }
+                card.textInput(
+                    inputId = DISPLAY_NAME_INPUT_ID,
+                    placeholder = lang("display_name_placeholder"),
+                    maxLength = SocialProfile.MAX_DISPLAY_NAME_LENGTH
+                ) {
+                    width = HdSizeSpec.Fill
+                    fontSizeDp = 9.0f
+                    padding = HdPadding.symmetric(horizontal = 8f, vertical = 5.5f)
+                }
+                card.text(
+                    lang("display_name_hint"),
+                    size = 7.2f,
+                    color = HdColorSpec.Token("text_dark_muted"),
+                    wrap = true
+                ) {
+                    width = HdSizeSpec.Fill
+                }
+
+                card.divider(thickness = 0.6f, color = HdColorSpec.Token("primary_border", 0.35f))
+            }
+
             card.text(lang("edit_bio"), size = 8.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("primary"))
             card.textInput(
                 inputId = BIO_INPUT_ID,
@@ -1084,6 +1129,10 @@ class SocialProfileScreen(
         editAcceptInteractions = profile.acceptInteractions
         editDmMutualOnly = profile.dmMutualOnly
 
+        stateStore.input(DISPLAY_NAME_INPUT_ID).apply {
+            text = profile.displayName
+            cursor = text.length
+        }
         stateStore.input(BIO_INPUT_ID).apply {
             text = profile.bio
             cursor = text.length
@@ -1096,6 +1145,7 @@ class SocialProfileScreen(
 
     private fun saveProfile() {
         playClickSound()
+        val displayName = SocialProfile.sanitizeDisplayName(stateStore.getInputText(DISPLAY_NAME_INPUT_ID))
         val bio = stateStore.getInputText(BIO_INPUT_ID).trim().take(SocialProfile.MAX_BIO_LENGTH)
         val status = stateStore.getInputText(STATUS_INPUT_ID).trim().take(SocialProfile.MAX_STATUS_LENGTH)
         UpdateProfilePacket(
@@ -1106,7 +1156,8 @@ class SocialProfileScreen(
             syncTeamAction = editSyncTeamAction,
             showTeam = editShowTeam,
             acceptInteractions = editAcceptInteractions,
-            dmMutualOnly = editDmMutualOnly
+            dmMutualOnly = editDmMutualOnly,
+            displayName = displayName
         ).sendToServer()
         editing = false
     }
@@ -1146,6 +1197,7 @@ class SocialProfileScreen(
     }
 
     companion object {
+        private const val DISPLAY_NAME_INPUT_ID = "profile_edit_display_name"
         private const val BIO_INPUT_ID = "profile_edit_bio"
         private const val STATUS_INPUT_ID = "profile_edit_status"
 

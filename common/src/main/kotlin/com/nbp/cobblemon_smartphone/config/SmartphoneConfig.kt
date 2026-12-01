@@ -53,6 +53,7 @@ class SmartphoneConfig {
         val maxCommentLength: Int = 200
         val enableRemoteBattle: Boolean = true
         val enableRemoteTrade: Boolean = true
+        val allowCustomDisplayNames: Boolean = true
     }
 
     class Gps {

@@ -42,7 +42,7 @@ object RequestProfileListHandler : ServerNetworkPacketHandler<RequestProfileList
                     val target = data.findProfile(packet.targetUuid)
                     (target?.followers ?: emptySet())
                         .mapNotNull { uuid -> buildSummary(server, data, onlinePlayers, uuid, player.uuid) }
-                        .sortedWith(compareByDescending<SocialTrainerSummary> { it.isOnline }.thenBy { it.name.lowercase() })
+                        .sortedWith(compareByDescending<SocialTrainerSummary> { it.isOnline }.thenBy { it.effectiveDisplayName.lowercase() })
                         .take(MAX_LIST_RESULTS)
                 }
 
@@ -50,7 +50,7 @@ object RequestProfileListHandler : ServerNetworkPacketHandler<RequestProfileList
                     val target = data.findProfile(packet.targetUuid)
                     (target?.following ?: emptySet())
                         .mapNotNull { uuid -> buildSummary(server, data, onlinePlayers, uuid, player.uuid) }
-                        .sortedWith(compareByDescending<SocialTrainerSummary> { it.isOnline }.thenBy { it.name.lowercase() })
+                        .sortedWith(compareByDescending<SocialTrainerSummary> { it.isOnline }.thenBy { it.effectiveDisplayName.lowercase() })
                         .take(MAX_LIST_RESULTS)
                 }
 
@@ -59,7 +59,7 @@ object RequestProfileListHandler : ServerNetworkPacketHandler<RequestProfileList
                     onlinePlayers.keys.forEach { if (it != player.uuid) allUuids.add(it) }
                     data.allProfiles().forEach { if (it.uuid != player.uuid && it.name.isNotBlank()) allUuids.add(it.uuid) }
                     allUuids.mapNotNull { uuid -> buildSummary(server, data, onlinePlayers, uuid, player.uuid) }
-                        .sortedWith(compareByDescending<SocialTrainerSummary> { it.isOnline }.thenBy { it.name.lowercase() })
+                        .sortedWith(compareByDescending<SocialTrainerSummary> { it.isOnline }.thenBy { it.effectiveDisplayName.lowercase() })
                         .take(MAX_LIST_RESULTS)
                 }
             }

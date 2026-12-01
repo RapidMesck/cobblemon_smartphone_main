@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.social
 
 import com.cobblemon.mod.common.Cobblemon
 import com.cobblemon.mod.common.api.pokedex.PokedexEntryProgress
+import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.server.MinecraftServer
 import java.util.UUID
@@ -17,10 +18,17 @@ data class SocialTrainerSummary(
     val isOnline: Boolean = false,
     val isFollowedByMe: Boolean = false,
     val isFollowingMe: Boolean = false,
-    val skinUrl: String? = null
+    val skinUrl: String? = null,
+    val displayName: String = ""
 ) {
     val isMutualFollow: Boolean
         get() = isFollowedByMe && isFollowingMe
+
+    val effectiveDisplayName: String
+        get() = displayName.ifBlank { name }
+
+    val hasCustomDisplayName: Boolean
+        get() = displayName.isNotBlank() && displayName != name
 
     fun encode(buffer: RegistryFriendlyByteBuf) {
         buffer.writeUUID(uuid)
@@ -32,6 +40,7 @@ data class SocialTrainerSummary(
         buffer.writeBoolean(isFollowingMe)
         buffer.writeBoolean(skinUrl != null)
         skinUrl?.let { buffer.writeUtf(it) }
+        buffer.writeUtf(displayName, 64)
     }
 
     companion object {
@@ -40,16 +49,20 @@ data class SocialTrainerSummary(
             viewerUuid: UUID,
             isOnline: Boolean,
             server: MinecraftServer? = null
-        ): SocialTrainerSummary = SocialTrainerSummary(
-            uuid = profile.uuid,
-            name = profile.name,
-            status = profile.status,
-            bannerType = profile.bannerType,
-            isOnline = isOnline,
-            isFollowedByMe = profile.followers.contains(viewerUuid),
-            isFollowingMe = profile.following.contains(viewerUuid),
-            skinUrl = server?.let { SkinUrlResolver.resolve(it, profile.uuid) }
-        )
+        ): SocialTrainerSummary {
+            val allowCustom = server == null || CobblemonSmartphone.config.social.allowCustomDisplayNames
+            return SocialTrainerSummary(
+                uuid = profile.uuid,
+                name = profile.name,
+                status = profile.status,
+                bannerType = profile.bannerType,
+                isOnline = isOnline,
+                isFollowedByMe = profile.followers.contains(viewerUuid),
+                isFollowingMe = profile.following.contains(viewerUuid),
+                skinUrl = server?.let { SkinUrlResolver.resolve(it, profile.uuid) },
+                displayName = if (allowCustom) profile.displayName else ""
+            )
+        }
 
         fun decode(buffer: RegistryFriendlyByteBuf): SocialTrainerSummary {
             val uuid = buffer.readUUID()
@@ -60,6 +73,7 @@ data class SocialTrainerSummary(
             val isFollowedByMe = buffer.readBoolean()
             val isFollowingMe = buffer.readBoolean()
             val skinUrl = if (buffer.readBoolean()) buffer.readUtf() else null
+            val displayName = buffer.readUtf(64)
             return SocialTrainerSummary(
                 uuid = uuid,
                 name = name,
@@ -68,7 +82,8 @@ data class SocialTrainerSummary(
                 isOnline = isOnline,
                 isFollowedByMe = isFollowedByMe,
                 isFollowingMe = isFollowingMe,
-                skinUrl = skinUrl
+                skinUrl = skinUrl,
+                displayName = displayName
             )
         }
     }
@@ -103,10 +118,17 @@ data class SocialProfileView(
     val battleLosses: Int = 0,
     val tradesCompleted: Int = 0,
     val shiniesCaught: Int = 0,
-    val legendariesCaught: Int = 0
+    val legendariesCaught: Int = 0,
+    val displayName: String = ""
 ) {
     val isMutualFollow: Boolean
         get() = isFollowedByMe && isFollowingMe
+
+    val effectiveDisplayName: String
+        get() = displayName.ifBlank { name }
+
+    val hasCustomDisplayName: Boolean
+        get() = displayName.isNotBlank() && displayName != name
 
     fun encode(buffer: RegistryFriendlyByteBuf) {
         buffer.writeUUID(uuid)
@@ -139,6 +161,7 @@ data class SocialProfileView(
         buffer.writeVarInt(tradesCompleted)
         buffer.writeVarInt(shiniesCaught)
         buffer.writeVarInt(legendariesCaught)
+        buffer.writeUtf(displayName, 64)
     }
 
     companion object {
@@ -152,6 +175,7 @@ data class SocialProfileView(
             val isSelf = viewerUuid == profile.uuid
             val visibleTeam = if (isSelf || profile.showTeam) profile.teamShowcase.toList() else emptyList()
             val (caught, seen) = resolvePokedexStats(server, profile.uuid)
+            val allowCustom = server == null || CobblemonSmartphone.config.social.allowCustomDisplayNames
             return SocialProfileView(
                 uuid = profile.uuid,
                 name = profile.name,
@@ -178,7 +202,8 @@ data class SocialProfileView(
                 battleLosses = profile.battleLosses,
                 tradesCompleted = profile.tradesCompleted,
                 shiniesCaught = profile.shiniesCaught,
-                legendariesCaught = profile.legendariesCaught
+                legendariesCaught = profile.legendariesCaught,
+                displayName = if (allowCustom) profile.displayName else ""
             )
         }
 
@@ -231,6 +256,7 @@ data class SocialProfileView(
             val tradesCompleted = buffer.readVarInt()
             val shiniesCaught = buffer.readVarInt()
             val legendariesCaught = buffer.readVarInt()
+            val displayName = buffer.readUtf(64)
             return SocialProfileView(
                 uuid = uuid,
                 name = name,
@@ -257,7 +283,8 @@ data class SocialProfileView(
                 battleLosses = battleLosses,
                 tradesCompleted = tradesCompleted,
                 shiniesCaught = shiniesCaught,
-                legendariesCaught = legendariesCaught
+                legendariesCaught = legendariesCaught,
+                displayName = displayName
             )
         }
     }

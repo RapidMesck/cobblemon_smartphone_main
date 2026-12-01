@@ -308,7 +308,8 @@ class SocialData : SavedData() {
         bannerType: String,
         showTeam: Boolean,
         acceptInteractions: Boolean,
-        dmMutualOnly: Boolean
+        dmMutualOnly: Boolean,
+        displayName: String? = null
     ) {
         val profile = profileFor(uuid, name)
         profile.name = name
@@ -318,7 +319,23 @@ class SocialData : SavedData() {
         profile.showTeam = showTeam
         profile.acceptInteractions = acceptInteractions
         profile.dmMutualOnly = dmMutualOnly
+        if (displayName != null) {
+            profile.displayName = SocialProfile.sanitizeDisplayName(displayName)
+        }
         setDirty()
+    }
+
+    fun clearDisplayName(uuid: UUID): Boolean {
+        val profile = profiles[uuid] ?: return false
+        if (profile.displayName.isEmpty()) return false
+        profile.displayName = ""
+        setDirty()
+        return true
+    }
+
+    fun resolveDisplayName(uuid: UUID, fallbackName: String, allowCustom: Boolean = true): String {
+        if (!allowCustom) return fallbackName
+        return profiles[uuid]?.displayName?.takeIf { it.isNotBlank() } ?: fallbackName
     }
 
     fun setTeamShowcase(uuid: UUID, name: String, team: List<PokemonAttachment>) {

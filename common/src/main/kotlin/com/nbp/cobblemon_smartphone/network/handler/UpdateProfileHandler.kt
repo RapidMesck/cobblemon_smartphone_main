@@ -18,6 +18,11 @@ object UpdateProfileHandler : ServerNetworkPacketHandler<UpdateProfilePacket> {
 
             val data = SocialData.get(server)
             val playerName = player.gameProfile.name
+            val nextDisplayName = if (CobblemonSmartphone.config.social.allowCustomDisplayNames) {
+                packet.displayName
+            } else {
+                null
+            }
             data.updateProfileSettings(
                 uuid = player.uuid,
                 name = playerName,
@@ -26,7 +31,8 @@ object UpdateProfileHandler : ServerNetworkPacketHandler<UpdateProfilePacket> {
                 bannerType = packet.bannerType,
                 showTeam = packet.showTeam,
                 acceptInteractions = packet.acceptInteractions,
-                dmMutualOnly = packet.dmMutualOnly
+                dmMutualOnly = packet.dmMutualOnly,
+                displayName = nextDisplayName
             )
 
             if (packet.favoritePartySlot in 0..5) {

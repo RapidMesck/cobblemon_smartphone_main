@@ -257,4 +257,140 @@ class SocialProfileTest {
         assertEquals("Misty", decodedList.trainers.first().name)
         assertTrue(decodedList.trainers.first().isMutualFollow)
     }
+
+    @Test
+    fun `custom display name sanitizes, persists to NBT, and resolves cleanly`() {
+        assertEquals("Professor Oak", SocialProfile.sanitizeDisplayName("  §l§aProfessor   Oak\n\t "))
+        assertEquals("A".repeat(SocialProfile.MAX_DISPLAY_NAME_LENGTH), SocialProfile.sanitizeDisplayName("A".repeat(50)))
+        assertEquals("", SocialProfile.sanitizeDisplayName("§k§l   "))
+
+        val uuid = UUID.randomUUID()
+        val profile = SocialProfile(
+            uuid = uuid,
+            name = "player_one",
+            displayName = "Champion Red"
+        )
+        assertEquals("Champion Red", profile.effectiveDisplayName)
+        assertTrue(profile.hasCustomDisplayName)
+
+        val restored = SocialProfile.fromNbt(profile.toNbt())
+        assertNotNull(restored)
+        assertEquals("Champion Red", restored?.displayName)
+        assertEquals("Champion Red", restored?.effectiveDisplayName)
+
+        val noCustom = SocialProfile(uuid = uuid, name = "player_one", displayName = "")
+        assertEquals("player_one", noCustom.effectiveDisplayName)
+        assertFalse(noCustom.hasCustomDisplayName)
+
+        val sameAsUsername = SocialProfile(uuid = uuid, name = "player_one", displayName = "player_one")
+        assertEquals("player_one", sameAsUsername.effectiveDisplayName)
+        assertFalse(sameAsUsername.hasCustomDisplayName)
+    }
+
+    @Test
+    fun `SocialData updates, resolves, and clears custom display names`() {
+        val data = SocialData()
+        val uuid = UUID.randomUUID()
+
+        data.updateProfileSettings(
+            uuid = uuid,
+            name = "mc_user",
+            bio = "RP bio",
+            status = "In character",
+            bannerType = "psychic",
+            showTeam = true,
+            acceptInteractions = true,
+            dmMutualOnly = false,
+            displayName = "  §bLady   Sabrina  "
+        )
+
+        assertEquals("Lady Sabrina", data.findProfile(uuid)?.displayName)
+        assertEquals("Lady Sabrina", data.resolveDisplayName(uuid, "mc_user", allowCustom = true))
+        assertEquals("mc_user", data.resolveDisplayName(uuid, "mc_user", allowCustom = false))
+
+        // Passing null keeps existing display name untouched
+        data.updateProfileSettings(
+            uuid = uuid,
+            name = "mc_user",
+            bio = "Updated bio",
+            status = "In character",
+            bannerType = "psychic",
+            showTeam = true,
+            acceptInteractions = true,
+            dmMutualOnly = false,
+            displayName = null
+        )
+        assertEquals("Lady Sabrina", data.findProfile(uuid)?.displayName)
+
+        assertTrue(data.clearDisplayName(uuid))
+        assertFalse(data.clearDisplayName(uuid))
+        assertEquals("mc_user", data.resolveDisplayName(uuid, "mc_user", allowCustom = true))
+    }
+
+    @Test
+    fun `display names round-trip across social packets and view models`() {
+        fun newBuf() = net.minecraft.network.RegistryFriendlyByteBuf(
+            io.netty.buffer.Unpooled.buffer(),
+            net.minecraft.core.RegistryAccess.EMPTY
+        )
+
+        val updateBuf = newBuf()
+        com.nbp.cobblemon_smartphone.network.packet.UpdateProfilePacket(
+            bio = "Bio",
+            favoritePartySlot = -1,
+            displayName = "Aria Vance"
+        ).encode(updateBuf)
+        assertEquals("Aria Vance", com.nbp.cobblemon_smartphone.network.packet.UpdateProfilePacket.decode(updateBuf).displayName)
+
+        val uuid = UUID.randomUUID()
+        val profileBuf = newBuf()
+        SocialProfileView.of(SocialProfile(uuid = uuid, name = "kanapuro", displayName = "Aria Vance"), uuid, 0, true).encode(profileBuf)
+        val decodedProfile = SocialProfileView.decode(profileBuf)
+        assertEquals("kanapuro", decodedProfile.name)
+        assertEquals("Aria Vance", decodedProfile.displayName)
+        assertEquals("Aria Vance", decodedProfile.effectiveDisplayName)
+        assertTrue(decodedProfile.hasCustomDisplayName)
+
+        val summaryBuf = newBuf()
+        SocialTrainerSummary(uuid = uuid, name = "kanapuro", displayName = "Aria Vance").encode(summaryBuf)
+        val decodedSummary = SocialTrainerSummary.decode(summaryBuf)
+        assertEquals("Aria Vance", decodedSummary.effectiveDisplayName)
+        assertTrue(decodedSummary.hasCustomDisplayName)
+
+        val postBuf = newBuf()
+        SocialPostView(
+            id = 1L, authorUuid = uuid, authorName = "kanapuro", text = "Hello!", timestamp = 100L,
+            attachment = null, photo = null, likeCount = 0, likedByMe = false, authorDisplayName = "Aria Vance"
+        ).encode(postBuf)
+        val decodedPost = SocialPostView.decode(postBuf)
+        assertEquals("Aria Vance", decodedPost.effectiveAuthorName)
+        assertTrue(decodedPost.hasCustomAuthorDisplayName)
+
+        val commentBuf = newBuf()
+        SocialCommentView(
+            id = 1L, postId = 1L, authorUuid = uuid, authorName = "kanapuro", text = "Hi!", timestamp = 100L,
+            authorDisplayName = "Aria Vance"
+        ).encode(commentBuf)
+        val decodedComment = SocialCommentView.decode(commentBuf)
+        assertEquals("Aria Vance", decodedComment.effectiveAuthorName)
+        assertTrue(decodedComment.hasCustomAuthorDisplayName)
+
+        val notifBuf = newBuf()
+        SocialNotificationView(
+            id = 1L, actorUuid = uuid, actorName = "kanapuro", type = SocialNotificationType.FOLLOW,
+            referenceId = 0L, message = "", timestamp = 100L, read = false, actorDisplayName = "Aria Vance"
+        ).encode(notifBuf)
+        val decodedNotif = SocialNotificationView.decode(notifBuf)
+        assertEquals("Aria Vance", decodedNotif.effectiveActorName)
+        assertTrue(decodedNotif.hasCustomActorDisplayName)
+
+        val dmBuf = newBuf()
+        DmThreadSummary(
+            otherUuid = uuid, otherName = "kanapuro", preview = "Hey", lastTimestamp = 100L,
+            unreadCount = 1, otherDisplayName = "Aria Vance"
+        ).encode(dmBuf)
+        val decodedDm = DmThreadSummary.decode(dmBuf)
+        assertEquals("Aria Vance", decodedDm.effectiveOtherName)
+        assertTrue(decodedDm.hasCustomOtherDisplayName)
+    }
 }

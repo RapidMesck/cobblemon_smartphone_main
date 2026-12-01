@@ -1,5 +1,6 @@
 package com.nbp.cobblemon_smartphone.social
 
+import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.server.MinecraftServer
 import java.util.UUID
@@ -16,8 +17,15 @@ data class SocialNotificationView(
     val message: String,
     val timestamp: Long,
     val read: Boolean,
-    val skinUrl: String? = null
+    val skinUrl: String? = null,
+    val actorDisplayName: String = ""
 ) {
+    val effectiveActorName: String
+        get() = actorDisplayName.ifBlank { actorName }
+
+    val hasCustomActorDisplayName: Boolean
+        get() = actorDisplayName.isNotBlank() && actorDisplayName != actorName
+
     fun encode(buffer: RegistryFriendlyByteBuf) {
         buffer.writeVarLong(id)
         buffer.writeUUID(actorUuid)
@@ -29,20 +37,28 @@ data class SocialNotificationView(
         buffer.writeBoolean(read)
         buffer.writeBoolean(skinUrl != null)
         skinUrl?.let { buffer.writeUtf(it) }
+        buffer.writeUtf(actorDisplayName, 64)
     }
 
     companion object {
-        fun of(notif: SocialNotification, server: MinecraftServer? = null): SocialNotificationView = SocialNotificationView(
-            id = notif.id,
-            actorUuid = notif.actorUuid,
-            actorName = notif.actorName,
-            type = notif.type,
-            referenceId = notif.referenceId,
-            message = notif.message,
-            timestamp = notif.timestamp,
-            read = notif.read,
-            skinUrl = server?.let { SkinUrlResolver.resolve(it, notif.actorUuid) }
-        )
+        fun of(notif: SocialNotification, server: MinecraftServer? = null): SocialNotificationView {
+            val allowCustom = server == null || CobblemonSmartphone.config.social.allowCustomDisplayNames
+            val displayName = if (allowCustom) {
+                server?.let { SocialData.get(it).findProfile(notif.actorUuid)?.displayName } ?: ""
+            } else ""
+            return SocialNotificationView(
+                id = notif.id,
+                actorUuid = notif.actorUuid,
+                actorName = notif.actorName,
+                type = notif.type,
+                referenceId = notif.referenceId,
+                message = notif.message,
+                timestamp = notif.timestamp,
+                read = notif.read,
+                skinUrl = server?.let { SkinUrlResolver.resolve(it, notif.actorUuid) },
+                actorDisplayName = displayName
+            )
+        }
 
         fun decode(buffer: RegistryFriendlyByteBuf): SocialNotificationView {
             val id = buffer.readVarLong()
@@ -54,6 +70,7 @@ data class SocialNotificationView(
             val timestamp = buffer.readLong()
             val read = buffer.readBoolean()
             val skinUrl = if (buffer.readBoolean()) buffer.readUtf() else null
+            val actorDisplayName = buffer.readUtf(64)
             return SocialNotificationView(
                 id = id,
                 actorUuid = actorUuid,
@@ -63,7 +80,8 @@ data class SocialNotificationView(
                 message = message,
                 timestamp = timestamp,
                 read = read,
-                skinUrl = skinUrl
+                skinUrl = skinUrl,
+                actorDisplayName = actorDisplayName
             )
         }
     }

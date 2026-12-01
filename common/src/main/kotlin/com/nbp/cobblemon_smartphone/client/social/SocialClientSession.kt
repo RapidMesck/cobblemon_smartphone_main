@@ -11,7 +11,8 @@ object SocialClientSession {
         val maxMessageLength: Int = 280,
         val postCooldownSeconds: Int = 30,
         val messageCooldownSeconds: Int = 1,
-        val threadPageSize: Int = 30
+        val threadPageSize: Int = 30,
+        val allowCustomDisplayNames: Boolean = true
     )
 
     var capabilities = Capabilities()

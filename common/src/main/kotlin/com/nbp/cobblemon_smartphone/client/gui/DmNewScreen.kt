@@ -79,7 +79,9 @@ class DmNewScreen(
         val query = stateStore.getInputText("trainer_search").trim()
         if (query.isEmpty()) return scoped
         return scoped.filter {
-            it.name.contains(query, ignoreCase = true) || it.status.contains(query, ignoreCase = true)
+            it.displayName.contains(query, ignoreCase = true) ||
+                it.name.contains(query, ignoreCase = true) ||
+                it.status.contains(query, ignoreCase = true)
         }
     }
 
@@ -180,7 +182,10 @@ class DmNewScreen(
                             rb.avatar(trainer.uuid, trainer.name, trainer.skinUrl, size = 26f)
                             rb.column(gap = 1f, width = HdSizeSpec.Weight(1f)) { tb ->
                                 tb.row(gap = 4f, crossAlign = HdAlign.CENTER) { nameRow ->
-                                    nameRow.text(trainer.name, size = 10.0f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                                    nameRow.text(trainer.effectiveDisplayName, size = 10.0f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                                    if (trainer.hasCustomDisplayName) {
+                                        nameRow.text("@${trainer.name}", size = 7.6f, color = HdColorSpec.Token("text_dark_muted"))
+                                    }
                                     if (trainer.isMutualFollow) {
                                         nameRow.icon(HdIconAtlas.Icon.STAR_FILLED, size = 9f, color = HdColorSpec.Token("content_gold"))
                                     }
@@ -208,7 +213,7 @@ class DmNewScreen(
                                 onClick = {
                                     playClickSound()
                                     Minecraft.getInstance().setScreen(
-                                        DmThreadScreen(color, smartphoneStack, trainer.uuid, trainer.name)
+                                        DmThreadScreen(color, smartphoneStack, trainer.uuid, trainer.effectiveDisplayName)
                                     )
                                 }
                             }

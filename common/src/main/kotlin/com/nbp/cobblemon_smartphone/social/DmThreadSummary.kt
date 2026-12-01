@@ -1,5 +1,6 @@
 package com.nbp.cobblemon_smartphone.social
 
+import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.server.MinecraftServer
 import java.util.UUID
@@ -14,8 +15,15 @@ data class DmThreadSummary(
     val preview: String,
     val lastTimestamp: Long,
     val unreadCount: Int,
-    val skinUrl: String? = null
+    val skinUrl: String? = null,
+    val otherDisplayName: String = ""
 ) {
+    val effectiveOtherName: String
+        get() = otherDisplayName.ifBlank { otherName }
+
+    val hasCustomOtherDisplayName: Boolean
+        get() = otherDisplayName.isNotBlank() && otherDisplayName != otherName
+
     fun encode(buffer: RegistryFriendlyByteBuf) {
         buffer.writeUUID(otherUuid)
         buffer.writeUtf(otherName)
@@ -24,6 +32,7 @@ data class DmThreadSummary(
         buffer.writeVarInt(unreadCount)
         buffer.writeBoolean(skinUrl != null)
         skinUrl?.let { buffer.writeUtf(it) }
+        buffer.writeUtf(otherDisplayName, 64)
     }
 
     companion object {
@@ -32,6 +41,10 @@ data class DmThreadSummary(
         fun of(thread: DmThread, viewer: UUID, server: MinecraftServer? = null): DmThreadSummary {
             val other = thread.key.other(viewer)
             val last = thread.lastMessage()
+            val allowCustom = server == null || CobblemonSmartphone.config.social.allowCustomDisplayNames
+            val otherDisplayName = if (allowCustom) {
+                server?.let { SocialData.get(it).findProfile(other)?.displayName } ?: ""
+            } else ""
             return DmThreadSummary(
                 otherUuid = other,
                 otherName = thread.displayNameOf(other),
@@ -43,7 +56,8 @@ data class DmThreadSummary(
                     },
                 lastTimestamp = last?.timestamp ?: 0L,
                 unreadCount = thread.unreadCountFor(viewer),
-                skinUrl = server?.let { SkinUrlResolver.resolve(it, other) }
+                skinUrl = server?.let { SkinUrlResolver.resolve(it, other) },
+                otherDisplayName = otherDisplayName
             )
         }
 
@@ -53,7 +67,8 @@ data class DmThreadSummary(
             preview = buffer.readUtf(),
             lastTimestamp = buffer.readLong(),
             unreadCount = buffer.readVarInt(),
-            skinUrl = if (buffer.readBoolean()) buffer.readUtf() else null
+            skinUrl = if (buffer.readBoolean()) buffer.readUtf() else null,
+            otherDisplayName = buffer.readUtf(64)
         )
     }
 }

@@ -22,7 +22,8 @@ class SocialCapabilitiesPacket(
                 maxMessageLength = buffer.readVarInt(),
                 postCooldownSeconds = buffer.readVarInt(),
                 messageCooldownSeconds = buffer.readVarInt(),
-                threadPageSize = buffer.readVarInt()
+                threadPageSize = buffer.readVarInt(),
+                allowCustomDisplayNames = buffer.readBoolean()
             )
         )
 
@@ -38,7 +39,8 @@ class SocialCapabilitiesPacket(
                     maxMessageLength = config.social.maxMessageLength.coerceIn(1, 4_096),
                     postCooldownSeconds = config.cooldowns.socialPost.coerceAtLeast(0),
                     messageCooldownSeconds = config.cooldowns.socialMessage.coerceAtLeast(0),
-                    threadPageSize = config.social.threadPageSize.coerceIn(1, 100)
+                    threadPageSize = config.social.threadPageSize.coerceIn(1, 100),
+                    allowCustomDisplayNames = config.social.allowCustomDisplayNames
                 )
             )
         }
@@ -57,6 +59,7 @@ class SocialCapabilitiesPacket(
             buffer.writeVarInt(postCooldownSeconds)
             buffer.writeVarInt(messageCooldownSeconds)
             buffer.writeVarInt(threadPageSize)
+            buffer.writeBoolean(allowCustomDisplayNames)
         }
     }
 }

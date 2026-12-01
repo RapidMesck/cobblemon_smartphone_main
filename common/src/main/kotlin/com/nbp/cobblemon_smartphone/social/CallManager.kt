@@ -77,7 +77,11 @@ object CallManager {
             return
         }
 
-        val session = Session(caller.uuid, calleeUuid, caller.gameProfile.name, callee.gameProfile.name)
+        val data = SocialData.get(server)
+        val allowCustom = CobblemonSmartphone.config.social.allowCustomDisplayNames
+        val callerDisplay = data.resolveDisplayName(caller.uuid, caller.gameProfile.name, allowCustom)
+        val calleeDisplay = data.resolveDisplayName(calleeUuid, callee.gameProfile.name, allowCustom)
+        val session = Session(caller.uuid, calleeUuid, callerDisplay, calleeDisplay)
         sessions[caller.uuid] = session
         sessions[calleeUuid] = session
 

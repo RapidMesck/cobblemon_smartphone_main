@@ -53,7 +53,8 @@ class UpdateProfilePacket(
     val syncTeamAction: Int = 0, // 0 = no change, 1 = snapshot party, -1 = clear showcase
     val showTeam: Boolean = true,
     val acceptInteractions: Boolean = true,
-    val dmMutualOnly: Boolean = false
+    val dmMutualOnly: Boolean = false,
+    val displayName: String = ""
 ) : CobblemonSmartphoneNetworkPacket<UpdateProfilePacket> {
     companion object {
         val ID = smartphoneResource("update_profile")
@@ -65,7 +66,8 @@ class UpdateProfilePacket(
             syncTeamAction = buffer.readVarInt(),
             showTeam = buffer.readBoolean(),
             acceptInteractions = buffer.readBoolean(),
-            dmMutualOnly = buffer.readBoolean()
+            dmMutualOnly = buffer.readBoolean(),
+            displayName = buffer.readUtf(64)
         )
     }
 
@@ -80,6 +82,7 @@ class UpdateProfilePacket(
         buffer.writeBoolean(showTeam)
         buffer.writeBoolean(acceptInteractions)
         buffer.writeBoolean(dmMutualOnly)
+        buffer.writeUtf(displayName, 64)
     }
 }
 

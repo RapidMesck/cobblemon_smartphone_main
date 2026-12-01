@@ -132,7 +132,12 @@ object SocialComponents {
                     }
                     ab.avatar(post.authorUuid, post.authorName, post.skinUrl, size = 24f)
                     ab.column(gap = 1f, width = HdSizeSpec.Weight(1f)) { nb ->
-                        nb.text(post.authorName, size = 10.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                        nb.row(gap = 4f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { nameRow ->
+                            nameRow.text(post.effectiveAuthorName, size = 10.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                            if (post.hasCustomAuthorDisplayName) {
+                                nameRow.text("@${post.authorName}", size = 7.8f, color = HdColorSpec.Token("text_dark_muted"))
+                            }
+                        }
                         nb.text(
                             post.authorStatus.ifBlank { lang("trainer_role") },
                             size = 7.8f,

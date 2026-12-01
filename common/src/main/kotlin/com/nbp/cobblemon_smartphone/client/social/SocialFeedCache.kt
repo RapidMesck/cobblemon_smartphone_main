@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.client.social
 
 import com.nbp.cobblemon_smartphone.network.packet.RequestFeedPagePacket
 import com.nbp.cobblemon_smartphone.social.SocialPostView
+import java.util.UUID
 
 /**
  * Client-side view of the feed. Filled by [com.nbp.cobblemon_smartphone.network.handler.FeedPageHandler];
@@ -92,6 +93,17 @@ object SocialFeedCache {
         if (post != null) {
             val index = posts.indexOfFirst { it.id == post.id }
             if (index >= 0) posts[index] = post else posts.add(0, post)
+        }
+    }
+
+    fun updateAuthorProfile(authorUuid: UUID, displayName: String, status: String) {
+        for (i in posts.indices) {
+            val post = posts[i]
+            if (post.authorUuid == authorUuid &&
+                (post.authorDisplayName != displayName || post.authorStatus != status)
+            ) {
+                posts[i] = post.copy(authorDisplayName = displayName, authorStatus = status)
+            }
         }
     }
 

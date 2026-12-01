@@ -99,10 +99,17 @@ class DmThreadScreen(
 
     override fun buildContent(theme: SmartphoneTheme, builder: HdBuilder) {
         // Floating Island Header
-        val name = SocialDmCache.currentThreadName.ifBlank { otherName }
+        val otherProfile = SocialProfileCache.getProfile(otherUuid)
+        val name = otherProfile?.effectiveDisplayName?.ifBlank { null }
+            ?: SocialDmCache.currentThreadName.ifBlank { otherName }
+        val subtitle = if (otherProfile?.hasCustomDisplayName == true) {
+            "@${otherProfile.name}"
+        } else {
+            lang("tab_dms")
+        }
         builder.appHeader(
             title = name,
-            subtitle = lang("tab_dms"),
+            subtitle = subtitle,
             icon = HdIconAtlas.Icon.MESSAGE,
             iconColor = HdColorSpec.Token("primary")
         ) { hb ->

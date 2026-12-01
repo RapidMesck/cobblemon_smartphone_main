@@ -341,14 +341,19 @@ class SocialScreen(
                 hoverHighlight = true,
                 onClick = {
                     playClickSound()
-                    Minecraft.getInstance().setScreen(DmThreadScreen(color, smartphoneStack, thread.otherUuid, thread.otherName))
+                    Minecraft.getInstance().setScreen(DmThreadScreen(color, smartphoneStack, thread.otherUuid, thread.effectiveOtherName))
                 }
             ) { cb ->
                 this.tooltip = Component.translatable("cobblemon_smartphone.tooltip.social_open_conversation").string
                 cb.row(gap = 9f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { rb ->
                     rb.avatar(thread.otherUuid, thread.otherName, thread.skinUrl, size = 28f)
                     rb.column(gap = 2f, width = HdSizeSpec.Weight(1f)) { tb ->
-                        tb.text(thread.otherName, size = 10.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                        tb.row(gap = 4f, crossAlign = HdAlign.CENTER) { nameRow ->
+                            nameRow.text(thread.effectiveOtherName, size = 10.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                            if (thread.hasCustomOtherDisplayName) {
+                                nameRow.text("@${thread.otherName}", size = 7.8f, color = HdColorSpec.Token("text_dark_muted"))
+                            }
+                        }
                         tb.text(thread.preview, size = 9f, color = HdColorSpec.Token("text_dark_muted")) {
                             width = HdSizeSpec.Fill
                         }
@@ -473,8 +478,11 @@ class SocialScreen(
 
                     rb.column(gap = 2f, width = HdSizeSpec.Weight(1f)) { tb ->
                         tb.row(gap = 4f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { top ->
-                            top.text(notif.actorName, size = 10f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark")) {
-                                width = HdSizeSpec.Weight(1f)
+                            top.row(gap = 4f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Weight(1f)) { nameRow ->
+                                nameRow.text(notif.effectiveActorName, size = 10f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
+                                if (notif.hasCustomActorDisplayName) {
+                                    nameRow.text("@${notif.actorName}", size = 7.6f, color = HdColorSpec.Token("text_dark_muted"))
+                                }
                             }
                             top.text(relativeTime(notif.timestamp), size = 8.2f, color = HdColorSpec.Token("text_dark_muted"))
                         }
