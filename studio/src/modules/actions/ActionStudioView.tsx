@@ -7,6 +7,7 @@ import {
   Lock,
   Plus,
   Sliders,
+  Sparkles,
   Trash2,
   Upload,
   Zap,
@@ -14,6 +15,7 @@ import {
 import { useActiveProject, useActiveProjectAssets, useStudioStore } from '@/store/studioStore'
 import { BUILTIN_ACTION_FUNCTIONS, type StudioAction } from '@/types/schemas'
 import { serializeActionJson } from '@/export/packExporter'
+import { IconComposerModal } from '@/components/IconComposerModal'
 import { createId, slugify, triggerDownload } from '@/lib/utils'
 
 type ActionTab = 'general' | 'behavior' | 'json'
@@ -28,6 +30,7 @@ export function ActionStudioView() {
   const [selectedUid, setSelectedUid] = useState<string | null>(null)
   const [tab, setTab] = useState<ActionTab>('behavior')
   const [hoverPreview, setHoverPreview] = useState(false)
+  const [composerOpen, setComposerOpen] = useState(false)
   const [newCmd, setNewCmd] = useState('')
   const [newItemId, setNewItemId] = useState('')
   const [newItemMode, setNewItemMode] = useState<'use' | 'finish_using'>('use')
@@ -105,6 +108,21 @@ export function ActionStudioView() {
     if (asset) {
       updateAction({ [slot]: asset.id })
       pushToast(`Uploaded ${file.name} (${asset.width}×${asset.height}).`, 'success')
+    }
+  }
+
+  const applyComposedIcon = async (normalFile: File, hoverFile: File) => {
+    if (!activeAction) return
+    const [normalAssetSaved, hoverAssetSaved] = await Promise.all([
+      addAsset(normalFile, 'png'),
+      addAsset(hoverFile, 'png'),
+    ])
+    if (normalAssetSaved && hoverAssetSaved) {
+      updateAction({
+        textureAssetId: normalAssetSaved.id,
+        hoverTextureAssetId: hoverAssetSaved.id,
+      })
+      pushToast('Generated Normal & Hover 36×36 icons from glyph!', 'success')
     }
   }
 
@@ -225,6 +243,14 @@ export function ActionStudioView() {
                   </span>
                 )}
               </div>
+              <button
+                type="button"
+                onClick={() => setComposerOpen(true)}
+                className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-[11px] font-medium text-amber-200 transition hover:bg-amber-500/25"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Create Icon from Glyph (Squircle Base)
+              </button>
             </div>
 
             {/* Execution Pipeline */}
@@ -378,7 +404,28 @@ export function ActionStudioView() {
 
                   {/* 36x36 Icon Uploaders */}
                   <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
-                    <div className="text-[11px] font-semibold text-zinc-200">Button Textures (36×36 PNG)</div>
+                    <div className="flex items-center justify-between">
+                      <div className="text-[11px] font-semibold text-zinc-200">Button Textures (36×36 PNG)</div>
+                      {(normalAsset || hoverAsset) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateAction({ textureAssetId: undefined, hoverTextureAssetId: undefined })
+                          }
+                          className="text-[10px] text-zinc-400 hover:text-red-400"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setComposerOpen(true)}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 py-2 text-[11px] font-medium text-amber-200 transition hover:bg-amber-500/25"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Compose from Glyph + Squircle Base
+                    </button>
                     <div className="grid grid-cols-2 gap-2">
                       <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 bg-zinc-950 py-2 text-[11px] text-zinc-300 hover:border-amber-400">
                         <Upload className="h-3.5 w-3.5" />
@@ -610,6 +657,19 @@ export function ActionStudioView() {
             Create First Action
           </button>
         </div>
+      )}
+
+      {activeAction && (
+        <IconComposerModal
+          open={composerOpen}
+          title={`Glyph Icon Composer — ${activeAction.displayName}`}
+          filenameSlug={activeAction.id}
+          initialColors={project.themes[0]?.colors}
+          initialThemeLabel={project.themes[0]?.name ?? 'Default'}
+          projectThemes={project.themes}
+          onClose={() => setComposerOpen(false)}
+          onApply={applyComposedIcon}
+        />
       )}
     </div>
   )

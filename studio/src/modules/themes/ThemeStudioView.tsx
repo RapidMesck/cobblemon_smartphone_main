@@ -32,6 +32,7 @@ import {
   type ThemeElementKey,
 } from '@/modules/themes/themeConstants'
 import { ThemeCanvasPreview } from '@/modules/themes/ThemeCanvasPreview'
+import { IconComposerModal } from '@/components/IconComposerModal'
 import { createId, SMARTPHONE_COLORS, slugify, triggerDownload } from '@/lib/utils'
 
 type InspectorTab = 'general' | 'colors' | 'assets' | 'elements' | 'icons' | 'json'
@@ -56,6 +57,11 @@ export function ThemeStudioView() {
   const [tab, setTab] = useState<InspectorTab>('colors')
   const [iconSearch, setIconSearch] = useState('')
   const [customAppId, setCustomAppId] = useState('')
+  const [composerTarget, setComposerTarget] = useState<{
+    appId: string
+    label: string
+    stem?: string
+  } | null>(null)
 
   const themes = project?.themes ?? []
   const activeTheme = useMemo(
@@ -209,6 +215,25 @@ export function ThemeStudioView() {
       },
     })
     pushToast(`Updated icon for ${appId}.`, 'success')
+  }
+
+  const applyComposedAppIcon = async (appId: string, normalFile: File, hoverFile: File) => {
+    if (!activeTheme) return
+    const [normalSaved, hoverSaved] = await Promise.all([
+      addAsset(normalFile, 'png'),
+      addAsset(hoverFile, 'png'),
+    ])
+    if (!normalSaved || !hoverSaved) return
+    updateTheme({
+      appIcons: {
+        ...activeTheme.appIcons,
+        [appId]: {
+          textureAssetId: normalSaved.id,
+          hoverAssetId: hoverSaved.id,
+        },
+      },
+    })
+    pushToast(`Generated Normal & Hover 36×36 icons for ${appId}.`, 'success')
   }
 
   const allAppEntries = useMemo(() => {
@@ -722,19 +747,36 @@ export function ThemeStudioView() {
                                 {app.id}
                               </div>
                             </div>
-                            {hasOverride && (
+                            <div className="flex shrink-0 items-center gap-1">
                               <button
-                                onClick={() => {
-                                  const next = { ...activeTheme.appIcons }
-                                  delete next[app.id]
-                                  updateTheme({ appIcons: next })
-                                }}
-                                title="Reset to Style B"
-                                className="rounded p-1 text-zinc-400 hover:text-red-400"
+                                type="button"
+                                onClick={() =>
+                                  setComposerTarget({
+                                    appId: app.id,
+                                    label: app.label,
+                                    stem: app.stem || undefined,
+                                  })
+                                }
+                                title="Create icon from glyph using Style B squircle base"
+                                className="flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-500/20"
                               >
-                                <RotateCcw className="h-3.5 w-3.5" />
+                                <Sparkles className="h-3 w-3" />
+                                Glyph
                               </button>
-                            )}
+                              {hasOverride && (
+                                <button
+                                  onClick={() => {
+                                    const next = { ...activeTheme.appIcons }
+                                    delete next[app.id]
+                                    updateTheme({ appIcons: next })
+                                  }}
+                                  title="Reset to Style B"
+                                  className="rounded p-1 text-zinc-400 hover:text-red-400"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-1.5">
@@ -825,6 +867,30 @@ export function ThemeStudioView() {
             Create First Theme
           </button>
         </div>
+      )}
+
+      {activeTheme && composerTarget && (
+        <IconComposerModal
+          open={Boolean(composerTarget)}
+          title={`Glyph Icon Composer — ${composerTarget.label}`}
+          filenameSlug={`${activeTheme.id}_${
+            composerTarget.appId.includes(':')
+              ? composerTarget.appId.split(':')[1]
+              : composerTarget.appId
+          }`}
+          initialColors={activeTheme.colors}
+          initialThemeLabel={activeTheme.name}
+          initialGlyphUrl={
+            composerTarget.stem
+              ? `/mod-assets/textures/gui/buttons/glyphs/${composerTarget.stem}.png`
+              : undefined
+          }
+          projectThemes={project.themes}
+          onClose={() => setComposerTarget(null)}
+          onApply={(normalFile, hoverFile) =>
+            applyComposedAppIcon(composerTarget.appId, normalFile, hoverFile)
+          }
+        />
       )}
     </div>
   )
