@@ -186,6 +186,7 @@ export function buildVirtualFiles(
     })
     pushPng(action.textureAssetId, `assets/${ns}/textures/gui/buttons/${id}.png`)
     pushPng(action.hoverTextureAssetId, `assets/${ns}/textures/gui/buttons/${id}_hover.png`)
+    pushPng(action.glyphAssetId, `assets/${ns}/textures/gui/buttons/${id}_glyph.png`)
   }
 
   // Recipes & SD Cards

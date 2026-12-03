@@ -86,8 +86,13 @@ export function serializeActionJson(namespace: string, action: StudioAction) {
   const id = slugify(action.id)
   return {
     id: `${ns}:${id}`,
-    texture: `${ns}:textures/gui/buttons/${id}.png`,
-    hover_texture: `${ns}:textures/gui/buttons/${id}_hover.png`,
+    ...(action.glyphAssetId && !action.textureAssetId
+      ? {}
+      : {
+          texture: `${ns}:textures/gui/buttons/${id}.png`,
+          hover_texture: `${ns}:textures/gui/buttons/${id}_hover.png`,
+        }),
+    ...(action.glyphAssetId ? { glyph: `${ns}:textures/gui/buttons/${id}_glyph.png` } : {}),
     ...(action.open_screen ? { open_screen: action.open_screen } : {}),
     ...(action.functions.length > 0 ? { functions: action.functions } : {}),
     ...(action.commands.length > 0 ? { commands: action.commands } : {}),
@@ -448,6 +453,7 @@ export async function exportProjectZip(
       }
       writeBtnAsset(action.textureAssetId, `assets/${ns}/textures/gui/buttons/${id}.png`)
       writeBtnAsset(action.hoverTextureAssetId, `assets/${ns}/textures/gui/buttons/${id}_hover.png`)
+      writeBtnAsset(action.glyphAssetId, `assets/${ns}/textures/gui/buttons/${id}_glyph.png`)
     }
   }
 

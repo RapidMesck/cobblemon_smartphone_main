@@ -320,6 +320,7 @@ export interface StudioAction {
   displayName: string
   textureAssetId?: string
   hoverTextureAssetId?: string
+  glyphAssetId?: string
   open_screen?: string
   functions: string[]
   commands: string[]
