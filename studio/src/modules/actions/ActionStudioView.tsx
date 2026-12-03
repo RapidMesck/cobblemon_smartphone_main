@@ -208,7 +208,13 @@ export function ActionStudioView() {
                 onMouseLeave={() => setHoverPreview(false)}
                 className="relative flex h-24 w-24 items-center justify-center rounded-2xl border-2 border-red-500/40 bg-zinc-950 transition hover:scale-105 hover:border-red-400"
               >
-                {hoverPreview && hoverAsset ? (
+                {glyphAsset ? (
+                  <img
+                    src={glyphAsset.dataUrl}
+                    className={`pixelated h-20 w-20 transition ${hoverPreview ? 'brightness-125' : 'opacity-85'}`}
+                    alt="Glyph"
+                  />
+                ) : hoverPreview && hoverAsset ? (
                   <img src={hoverAsset.dataUrl} className="pixelated h-20 w-20" alt="Hover" />
                 ) : normalAsset ? (
                   <img src={normalAsset.dataUrl} className="pixelated h-20 w-20" alt="Normal" />

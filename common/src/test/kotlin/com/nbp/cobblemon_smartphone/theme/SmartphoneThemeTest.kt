@@ -327,6 +327,42 @@ class SmartphoneThemeTest {
         // Palette hover state brightens glyph to pure white
         val hoverPalette = SmartphoneAppIconRenderer.computePalette(SmartphoneThemeColors.DEFAULT, hovered = true)
         assertEquals(0xFFFFFFFF.toInt(), hoverPalette.glyphArgb)
+
+        // Datapack action reusing a built-in glyph (defaultTexture == glyph) is not hijacked by filename-only theme overrides
+        val healGlyph = ResourceLocation.fromNamespaceAndPath("cobblemon_smartphone", "textures/gui/buttons/glyphs/heal.png")
+        val themeWithFilenameOverride = SmartphoneTheme(
+            id = "mypack:filename_override",
+            name = Component.literal("Filename Override"),
+            wallpaper = SmartphoneTheme.DEFAULT_WALLPAPER,
+            appIcons = mapOf(
+                "heal" to customIcon,
+                "heal.png" to customIcon
+            )
+        )
+        assertEquals(
+            ResolvedAppIcon.Glyph(healGlyph),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithFilenameOverride, "mypack:custom_heal", healGlyph, healGlyph)
+        )
+        assertEquals(
+            ResolvedAppIcon.Glyph(healGlyph),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithFilenameOverride, "mypack:custom_heal", healGlyph, healGlyph, hovered = true)
+        )
+
+        // Explicit actionId override still wins for glyph-only datapack actions
+        val themeWithActionIdOverride = SmartphoneTheme(
+            id = "mypack:id_override",
+            name = Component.literal("ID Override"),
+            wallpaper = SmartphoneTheme.DEFAULT_WALLPAPER,
+            appIcons = mapOf("mypack:custom_heal" to customIcon)
+        )
+        assertEquals(
+            ResolvedAppIcon.Texture(customIcon),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithActionIdOverride, "mypack:custom_heal", healGlyph, healGlyph)
+        )
+        assertEquals(
+            ResolvedAppIcon.Texture(customIcon),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithActionIdOverride, "mypack:custom_heal", healGlyph, healGlyph, hovered = true)
+        )
     }
 
     @Test

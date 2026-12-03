@@ -33,8 +33,8 @@ Restart the server or run `/reload` — the button appears automatically.
 | Field | Type | Description |
 |---|---|---|
 | `id` | String | Unique identifier. **Must** follow `<namespace>:<path>` format (e.g., `mypack:my_action`). |
-| `texture` | String | Texture for the button. Format: `<namespace>:textures/gui/buttons/<file>.png`. Size: 36×36 pixels. |
-| `hover_texture` | String | Texture shown on mouse hover. Same format as `texture`. |
+| `texture` | String | Texture for the button. Format: `<namespace>:textures/gui/buttons/<file>.png`. Size: 36×36 pixels. Optional if `glyph` is set. |
+| `hover_texture` | String | Texture shown on mouse hover. Same format as `texture`. Optional if `glyph` is set. |
 
 Every action must define at least one entry in `commands`, `functions`, `use_items`, or `patchouli_book`.
 

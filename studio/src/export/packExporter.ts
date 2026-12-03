@@ -84,15 +84,14 @@ export function serializeScreenJson(namespace: string, screen: StudioScreen) {
 export function serializeActionJson(namespace: string, action: StudioAction) {
   const ns = slugify(namespace)
   const id = slugify(action.id)
+  const hasGlyph = Boolean(action.glyphAssetId)
+  const hasTexture = Boolean(action.textureAssetId)
+  const hasHoverTexture = Boolean(action.hoverTextureAssetId)
   return {
     id: `${ns}:${id}`,
-    ...(action.glyphAssetId && !action.textureAssetId
-      ? {}
-      : {
-          texture: `${ns}:textures/gui/buttons/${id}.png`,
-          hover_texture: `${ns}:textures/gui/buttons/${id}_hover.png`,
-        }),
-    ...(action.glyphAssetId ? { glyph: `${ns}:textures/gui/buttons/${id}_glyph.png` } : {}),
+    ...(!hasGlyph || hasTexture ? { texture: `${ns}:textures/gui/buttons/${id}.png` } : {}),
+    ...(!hasGlyph || hasHoverTexture ? { hover_texture: `${ns}:textures/gui/buttons/${id}_hover.png` } : {}),
+    ...(hasGlyph ? { glyph: `${ns}:textures/gui/buttons/${id}_glyph.png` } : {}),
     ...(action.open_screen ? { open_screen: action.open_screen } : {}),
     ...(action.functions.length > 0 ? { functions: action.functions } : {}),
     ...(action.commands.length > 0 ? { commands: action.commands } : {}),

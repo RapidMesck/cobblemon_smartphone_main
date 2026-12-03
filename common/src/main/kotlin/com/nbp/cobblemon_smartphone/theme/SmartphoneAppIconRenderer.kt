@@ -100,12 +100,25 @@ object SmartphoneAppIconRenderer {
         hovered: Boolean = false
     ): ResolvedAppIcon {
         if (actionId != null) {
-            if (hovered) {
+            val override = if (glyph != null && defaultTexture == glyph) {
+                if (hovered) {
+                    theme.appHoverIcons[actionId] ?: theme.appIcons[actionId]
+                } else {
+                    theme.appIcons[actionId]
+                }
+            } else if (hovered) {
                 if (theme.hasCustomAppHoverIcon(actionId, defaultTexture)) {
-                    return ResolvedAppIcon.Texture(theme.getAppHoverIcon(actionId, defaultTexture))
+                    theme.getAppHoverIcon(actionId, defaultTexture)
+                } else {
+                    null
                 }
             } else if (theme.hasCustomAppIcon(actionId, defaultTexture)) {
-                return ResolvedAppIcon.Texture(theme.getAppIcon(actionId, defaultTexture))
+                theme.getAppIcon(actionId, defaultTexture)
+            } else {
+                null
+            }
+            if (override != null) {
+                return ResolvedAppIcon.Texture(override)
             }
         }
         if (glyph != null) return ResolvedAppIcon.Glyph(glyph)
