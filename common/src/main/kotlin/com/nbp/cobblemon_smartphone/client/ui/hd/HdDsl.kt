@@ -270,9 +270,10 @@ class HdBuilder(
         defaultTexture: ResourceLocation,
         size: Float = 30f,
         alphaScale: Float = 1f,
+        glyph: ResourceLocation? = null,
         configure: AppIconNode.() -> Unit = {}
     ): AppIconNode = add(
-        AppIconNode(theme, actionId, defaultTexture, size, alphaScale),
+        AppIconNode(theme, actionId, defaultTexture, size, alphaScale, glyph),
         configure
     )
 

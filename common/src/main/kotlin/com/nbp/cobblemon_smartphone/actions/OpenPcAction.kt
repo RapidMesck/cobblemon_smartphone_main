@@ -11,6 +11,7 @@ object OpenPcAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:pc"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/pc.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/pc_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/pc.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

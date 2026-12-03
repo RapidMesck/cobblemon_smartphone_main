@@ -17,6 +17,7 @@ object OpenCobblenavFishingnavAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:cobblenav_fishingnav"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/fishnav.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/fishnav_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/fishnav.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

@@ -21,7 +21,9 @@ class SyncDatapackActionsPacket(val actions: List<SyncedActionData>) : Cobblemon
                 val patchouliBook = if (hasPatchouli) buffer.readUtf() else null
                 val hasOpenScreen = buffer.readBoolean()
                 val openScreen = if (hasOpenScreen) buffer.readUtf() else null
-                SyncedActionData(id, texture, hoverTexture, requireUpgrade, requireMod, cooldownSeconds, patchouliBook, openScreen)
+                val hasGlyph = buffer.readBoolean()
+                val glyph = if (hasGlyph) buffer.readUtf() else null
+                SyncedActionData(id, texture, hoverTexture, requireUpgrade, requireMod, cooldownSeconds, patchouliBook, openScreen, glyph)
             }
             return SyncDatapackActionsPacket(actions)
         }
@@ -44,6 +46,8 @@ class SyncDatapackActionsPacket(val actions: List<SyncedActionData>) : Cobblemon
             if (action.patchouliBook != null) buffer.writeUtf(action.patchouliBook)
             buffer.writeBoolean(action.openScreen != null)
             if (action.openScreen != null) buffer.writeUtf(action.openScreen)
+            buffer.writeBoolean(action.glyph != null)
+            if (action.glyph != null) buffer.writeUtf(action.glyph)
         }
     }
 }
@@ -56,5 +60,6 @@ data class SyncedActionData(
     val requireMod: String? = null,
     val cooldownSeconds: Int = 0,
     val patchouliBook: String? = null,
-    val openScreen: String? = null
+    val openScreen: String? = null,
+    val glyph: String? = null
 )

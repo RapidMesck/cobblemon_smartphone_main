@@ -71,12 +71,23 @@ object DatapackActionLoader : PreparableReloadListener {
                         if (definition != null && !definition.id.isNullOrBlank()) {
                             val tex = definition.texture
                             val hoverTex = definition.hoverTexture
-                            if (tex.isNullOrBlank() || hoverTex.isNullOrBlank() ||
-                                net.minecraft.resources.ResourceLocation.tryParse(tex) == null ||
-                                net.minecraft.resources.ResourceLocation.tryParse(hoverTex) == null
+                            val glyph = definition.glyph
+                            fun invalid(raw: String?) =
+                                !raw.isNullOrBlank() && net.minecraft.resources.ResourceLocation.tryParse(raw) == null
+                            val hasGlyph = !glyph.isNullOrBlank()
+                            if (invalid(glyph)) {
+                                CobblemonSmartphone.LOGGER.warn(
+                                    "Skipping datapack action '{}' from {}: invalid glyph '{}'",
+                                    definition.id, resourceId, glyph
+                                )
+                                continue
+                            }
+                            // texture + hover_texture are required unless a glyph is provided.
+                            if (invalid(tex) || invalid(hoverTex) ||
+                                (!hasGlyph && (tex.isNullOrBlank() || hoverTex.isNullOrBlank()))
                             ) {
                                 CobblemonSmartphone.LOGGER.warn(
-                                    "Skipping datapack action '{}' from {}: invalid or missing texture/hover_texture ('{}', '{}')",
+                                    "Skipping datapack action '{}' from {}: invalid or missing texture/hover_texture ('{}', '{}') and no glyph",
                                     definition.id, resourceId, tex, hoverTex
                                 )
                                 continue

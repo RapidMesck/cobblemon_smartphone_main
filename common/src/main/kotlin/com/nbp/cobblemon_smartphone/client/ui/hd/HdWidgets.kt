@@ -179,7 +179,8 @@ class AppIconNode(
     var actionId: String?,
     var defaultTexture: ResourceLocation,
     var sizeDp: Float = 30f,
-    var alphaScale: Float = 1f
+    var alphaScale: Float = 1f,
+    var glyph: ResourceLocation? = null
 ) : HdNode() {
 
     override fun measureContent(ctx: HdMeasureContext, availContentW: Float, availContentH: Float): Pair<Float, Float> =
@@ -187,30 +188,28 @@ class AppIconNode(
 
     override fun renderContent(rc: HdRenderContext) {
         val inner = bounds.inset(padding)
-        val glyph = com.nbp.cobblemon_smartphone.theme.SmartphoneAppIconRenderer.resolveBuiltInGlyph(
+        val glyphTexture = when (val resolved = com.nbp.cobblemon_smartphone.theme.SmartphoneAppIconRenderer.resolveAppGlyphIcon(
             theme = theme,
             actionId = actionId,
             defaultTexture = defaultTexture,
+            glyph = glyph,
             hovered = false
-        )
-        if (glyph == null) {
-            val resolved = if (actionId != null) {
-                theme.getAppIcon(actionId!!, defaultTexture)
-            } else {
-                defaultTexture
+        )) {
+            is com.nbp.cobblemon_smartphone.theme.SmartphoneAppIconRenderer.ResolvedAppIcon.Texture -> {
+                val alphaByte = (255 * alphaScale).toInt().coerceIn(0, 255)
+                val tintArgb = (alphaByte shl 24) or 0x00FFFFFF
+                rc.canvas.texture(
+                    location = resolved.texture,
+                    x = inner.x,
+                    y = inner.y,
+                    w = inner.width,
+                    h = inner.height,
+                    tint = tintArgb,
+                    filter = HdCanvas.TextureFilter.NEAREST
+                )
+                return
             }
-            val alphaByte = (255 * alphaScale).toInt().coerceIn(0, 255)
-            val tintArgb = (alphaByte shl 24) or 0x00FFFFFF
-            rc.canvas.texture(
-                location = resolved,
-                x = inner.x,
-                y = inner.y,
-                w = inner.width,
-                h = inner.height,
-                tint = tintArgb,
-                filter = HdCanvas.TextureFilter.NEAREST
-            )
-            return
+            is com.nbp.cobblemon_smartphone.theme.SmartphoneAppIconRenderer.ResolvedAppIcon.Glyph -> resolved.glyph
         }
 
         val palette = com.nbp.cobblemon_smartphone.theme.SmartphoneAppIconRenderer.computePalette(
@@ -246,7 +245,7 @@ class AppIconNode(
             filter = HdCanvas.TextureFilter.NEAREST
         )
         rc.canvas.texture(
-            location = glyph,
+            location = glyphTexture,
             x = inner.x,
             y = inner.y,
             w = inner.width,

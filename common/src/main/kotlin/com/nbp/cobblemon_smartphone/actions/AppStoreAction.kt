@@ -22,6 +22,7 @@ object AppStoreAction : SmartphoneAction {
         CobblemonSmartphone.ID,
         "textures/gui/buttons/app_store_hover.png"
     )
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/app_store.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

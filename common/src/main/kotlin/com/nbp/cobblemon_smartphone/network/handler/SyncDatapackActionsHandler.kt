@@ -20,7 +20,8 @@ object SyncDatapackActionsHandler : ClientNetworkPacketHandler<SyncDatapackActio
                 requireMod = actionData.requireMod,
                 cooldownSeconds = actionData.cooldownSeconds,
                 patchouliBook = actionData.patchouliBook,
-                openScreen = actionData.openScreen
+                openScreen = actionData.openScreen,
+                glyph = actionData.glyph
             )
             SmartphoneActionRegistry.registerDatapackAction(DatapackAction(definition))
         }

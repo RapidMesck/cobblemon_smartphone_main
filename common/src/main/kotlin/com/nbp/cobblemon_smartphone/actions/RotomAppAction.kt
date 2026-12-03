@@ -20,6 +20,7 @@ object RotomAppAction : SmartphoneAction {
         CobblemonSmartphone.ID,
         "textures/gui/buttons/rotom_hover.png"
     )
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/rotom.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

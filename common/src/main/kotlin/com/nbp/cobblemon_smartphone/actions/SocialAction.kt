@@ -21,6 +21,7 @@ object SocialAction : SmartphoneAction {
         CobblemonSmartphone.ID,
         "textures/gui/buttons/social_hover.png"
     )
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/social.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

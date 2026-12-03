@@ -14,6 +14,7 @@ object OpenTomsStorageAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:toms_storage_terminal"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/toms_storage.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/toms_storage_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/toms_storage.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

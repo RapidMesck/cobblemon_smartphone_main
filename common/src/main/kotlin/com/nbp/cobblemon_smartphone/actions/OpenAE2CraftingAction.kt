@@ -16,6 +16,7 @@ object OpenAE2CraftingAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:ae2_crafting_terminal"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/ae2.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/ae2_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/ae2.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

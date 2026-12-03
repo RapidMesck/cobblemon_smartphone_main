@@ -12,6 +12,7 @@ object PokedexAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:pokedex"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/pokedex.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/pokedex_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/pokedex.png")
 
     var requestedPokedexType: PokedexType = PokedexType.RED
 

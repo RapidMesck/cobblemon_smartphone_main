@@ -20,6 +20,7 @@ object StructureCompassAction : SmartphoneAction {
         CobblemonSmartphone.ID,
         "textures/gui/buttons/structure_compass_hover.png"
     )
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/structure_compass.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return
