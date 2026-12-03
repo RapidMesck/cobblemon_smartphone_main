@@ -1,6 +1,7 @@
 package com.nbp.cobblemon_smartphone.theme
 
 import com.google.gson.JsonParser
+import com.nbp.cobblemon_smartphone.theme.SmartphoneAppIconRenderer.ResolvedAppIcon
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import org.junit.jupiter.api.Assertions.*
@@ -278,36 +279,90 @@ class SmartphoneThemeTest {
     }
 
     @Test
-    fun `Style B app icon renderer resolves built-in glyphs and respects custom overrides`() {
+    fun `app icon resolver returns glyphs and respects custom overrides`() {
         val rotomDefault = ResourceLocation.fromNamespaceAndPath("cobblemon_smartphone", "textures/gui/buttons/rotom.png")
+        val rotomHover = ResourceLocation.fromNamespaceAndPath("cobblemon_smartphone", "textures/gui/buttons/rotom_hover.png")
         val rotomGlyph = ResourceLocation.fromNamespaceAndPath("cobblemon_smartphone", "textures/gui/buttons/glyphs/rotom.png")
         val customIcon = ResourceLocation.fromNamespaceAndPath("mypack", "textures/gui/custom_rotom.png")
+        val externalGlyph = ResourceLocation.fromNamespaceAndPath("mypack", "textures/gui/glyphs/app.png")
 
-        // Built-in icon with no override uses dynamic Style B glyph
+        // Action with a glyph and no override renders dynamically (normal + hover)
         assertEquals(
-            rotomGlyph,
-            SmartphoneAppIconRenderer.resolveBuiltInGlyph(SmartphoneTheme.DEFAULT, "cobblemon_smartphone:rotom", rotomDefault)
+            ResolvedAppIcon.Glyph(rotomGlyph),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(SmartphoneTheme.DEFAULT, "cobblemon_smartphone:rotom", rotomDefault, rotomGlyph)
+        )
+        assertEquals(
+            ResolvedAppIcon.Glyph(rotomGlyph),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(SmartphoneTheme.DEFAULT, "cobblemon_smartphone:rotom", rotomHover, rotomGlyph, hovered = true)
         )
 
-        // Theme with custom override bypasses dynamic Style B
+        // Theme with custom override wins over the glyph
         val customTheme = SmartphoneTheme(
             id = "mypack:custom",
             name = Component.literal("Custom"),
             wallpaper = SmartphoneTheme.DEFAULT_WALLPAPER,
             appIcons = mapOf("cobblemon_smartphone:rotom" to customIcon)
         )
-        assertNull(
-            SmartphoneAppIconRenderer.resolveBuiltInGlyph(customTheme, "cobblemon_smartphone:rotom", rotomDefault)
+        assertEquals(
+            ResolvedAppIcon.Texture(customIcon),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(customTheme, "cobblemon_smartphone:rotom", rotomDefault, rotomGlyph)
+        )
+        assertEquals(
+            ResolvedAppIcon.Texture(customIcon),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(customTheme, "cobblemon_smartphone:rotom", rotomHover, rotomGlyph, hovered = true)
         )
 
-        // External datapack icon bypasses dynamic Style B
-        assertNull(
-            SmartphoneAppIconRenderer.resolveBuiltInGlyph(SmartphoneTheme.DEFAULT, "mypack:app", customIcon)
+        // External action with its own glyph uses the same dynamic path
+        assertEquals(
+            ResolvedAppIcon.Glyph(externalGlyph),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(SmartphoneTheme.DEFAULT, "mypack:app", customIcon, externalGlyph)
+        )
+
+        // No glyph: finished texture drawn as-is
+        assertEquals(
+            ResolvedAppIcon.Texture(customIcon),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(SmartphoneTheme.DEFAULT, "mypack:app", customIcon, null)
         )
 
         // Palette hover state brightens glyph to pure white
         val hoverPalette = SmartphoneAppIconRenderer.computePalette(SmartphoneThemeColors.DEFAULT, hovered = true)
         assertEquals(0xFFFFFFFF.toInt(), hoverPalette.glyphArgb)
+
+        // Datapack action reusing a built-in glyph (defaultTexture == glyph) is not hijacked by filename-only theme overrides
+        val healGlyph = ResourceLocation.fromNamespaceAndPath("cobblemon_smartphone", "textures/gui/buttons/glyphs/heal.png")
+        val themeWithFilenameOverride = SmartphoneTheme(
+            id = "mypack:filename_override",
+            name = Component.literal("Filename Override"),
+            wallpaper = SmartphoneTheme.DEFAULT_WALLPAPER,
+            appIcons = mapOf(
+                "heal" to customIcon,
+                "heal.png" to customIcon
+            )
+        )
+        assertEquals(
+            ResolvedAppIcon.Glyph(healGlyph),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithFilenameOverride, "mypack:custom_heal", healGlyph, healGlyph)
+        )
+        assertEquals(
+            ResolvedAppIcon.Glyph(healGlyph),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithFilenameOverride, "mypack:custom_heal", healGlyph, healGlyph, hovered = true)
+        )
+
+        // Explicit actionId override still wins for glyph-only datapack actions
+        val themeWithActionIdOverride = SmartphoneTheme(
+            id = "mypack:id_override",
+            name = Component.literal("ID Override"),
+            wallpaper = SmartphoneTheme.DEFAULT_WALLPAPER,
+            appIcons = mapOf("mypack:custom_heal" to customIcon)
+        )
+        assertEquals(
+            ResolvedAppIcon.Texture(customIcon),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithActionIdOverride, "mypack:custom_heal", healGlyph, healGlyph)
+        )
+        assertEquals(
+            ResolvedAppIcon.Texture(customIcon),
+            SmartphoneAppIconRenderer.resolveAppGlyphIcon(themeWithActionIdOverride, "mypack:custom_heal", healGlyph, healGlyph, hovered = true)
+        )
     }
 
     @Test
@@ -319,11 +374,6 @@ class SmartphoneThemeTest {
         val obj = JsonParser.parseString(java.nio.file.Files.readString(defaultThemeJson)).asJsonObject
         assertEquals(SmartphoneTheme.DEFAULT_ID, obj.get("id").asString)
         assertEquals(0, obj.get("order").asInt)
-
-        assertEquals(
-            SmartphoneAppIconRenderer.BUILTIN_GLYPH_STEMS,
-            SmartphoneThemeRegistry.STANDARD_APP_BUTTONS.toSet()
-        )
 
         val buttonsDir = packRoot.resolve("textures/gui/themes/default/buttons")
         for (stem in SmartphoneThemeRegistry.STANDARD_APP_BUTTONS) {

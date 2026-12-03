@@ -11,6 +11,7 @@ object HealAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:heal"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/heal.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/heal_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/heal.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

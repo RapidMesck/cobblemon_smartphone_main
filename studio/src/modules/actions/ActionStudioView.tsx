@@ -102,7 +102,7 @@ export function ActionStudioView() {
     }
   }
 
-  const uploadIcon = async (file: File | undefined, slot: 'textureAssetId' | 'hoverTextureAssetId') => {
+  const uploadIcon = async (file: File | undefined, slot: 'textureAssetId' | 'hoverTextureAssetId' | 'glyphAssetId') => {
     if (!file || !activeAction) return
     const asset = await addAsset(file, 'png')
     if (asset) {
@@ -128,6 +128,7 @@ export function ActionStudioView() {
 
   const normalAsset = activeAction?.textureAssetId ? assetMap.get(activeAction.textureAssetId) : undefined
   const hoverAsset = activeAction?.hoverTextureAssetId ? assetMap.get(activeAction.hoverTextureAssetId) : undefined
+  const glyphAsset = activeAction?.glyphAssetId ? assetMap.get(activeAction.glyphAssetId) : undefined
   const serializedJson = activeAction
     ? JSON.stringify(serializeActionJson(project.namespace, activeAction), null, 2)
     : ''
@@ -207,7 +208,13 @@ export function ActionStudioView() {
                 onMouseLeave={() => setHoverPreview(false)}
                 className="relative flex h-24 w-24 items-center justify-center rounded-2xl border-2 border-red-500/40 bg-zinc-950 transition hover:scale-105 hover:border-red-400"
               >
-                {hoverPreview && hoverAsset ? (
+                {glyphAsset ? (
+                  <img
+                    src={glyphAsset.dataUrl}
+                    className={`pixelated h-20 w-20 transition ${hoverPreview ? 'brightness-125' : 'opacity-85'}`}
+                    alt="Glyph"
+                  />
+                ) : hoverPreview && hoverAsset ? (
                   <img src={hoverAsset.dataUrl} className="pixelated h-20 w-20" alt="Hover" />
                 ) : normalAsset ? (
                   <img src={normalAsset.dataUrl} className="pixelated h-20 w-20" alt="Normal" />
@@ -406,11 +413,15 @@ export function ActionStudioView() {
                   <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
                     <div className="flex items-center justify-between">
                       <div className="text-[11px] font-semibold text-zinc-200">Button Textures (36×36 PNG)</div>
-                      {(normalAsset || hoverAsset) && (
+                      {(normalAsset || hoverAsset || glyphAsset) && (
                         <button
                           type="button"
                           onClick={() =>
-                            updateAction({ textureAssetId: undefined, hoverTextureAssetId: undefined })
+                            updateAction({
+                              textureAssetId: undefined,
+                              hoverTextureAssetId: undefined,
+                              glyphAssetId: undefined,
+                            })
                           }
                           className="text-[10px] text-zinc-400 hover:text-red-400"
                         >
@@ -426,7 +437,7 @@ export function ActionStudioView() {
                       <Sparkles className="h-3.5 w-3.5" />
                       Compose from Glyph + Squircle Base
                     </button>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-3 gap-2">
                       <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 bg-zinc-950 py-2 text-[11px] text-zinc-300 hover:border-amber-400">
                         <Upload className="h-3.5 w-3.5" />
                         {normalAsset ? 'Replace Normal' : 'Normal PNG'}
@@ -444,6 +455,16 @@ export function ActionStudioView() {
                           type="file"
                           accept="image/png"
                           onChange={(e) => uploadIcon(e.target.files?.[0], 'hoverTextureAssetId')}
+                          className="hidden"
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 bg-zinc-950 py-2 text-[11px] text-zinc-300 hover:border-amber-400">
+                        <Upload className="h-3.5 w-3.5" />
+                        {glyphAsset ? 'Replace Glyph' : 'Glyph PNG'}
+                        <input
+                          type="file"
+                          accept="image/png"
+                          onChange={(e) => uploadIcon(e.target.files?.[0], 'glyphAssetId')}
                           className="hidden"
                         />
                       </label>

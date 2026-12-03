@@ -95,7 +95,8 @@ class PatchouliActionTest {
                 requireUpgrade = "upgrade_x",
                 requireMod = "mod_x",
                 cooldownSeconds = 5,
-                patchouliBook = "mod_x:book"
+                patchouliBook = "mod_x:book",
+                glyph = "mypack:textures/gui/glyphs/tex1.png"
             ),
             SyncedActionData(
                 id = "mypack:action2",
@@ -115,5 +116,7 @@ class PatchouliActionTest {
         assertEquals(2, decoded.actions.size)
         assertEquals("mod_x:book", decoded.actions[0].patchouliBook)
         assertNull(decoded.actions[1].patchouliBook)
+        assertEquals("mypack:textures/gui/glyphs/tex1.png", decoded.actions[0].glyph)
+        assertNull(decoded.actions[1].glyph)
     }
 }

@@ -14,6 +14,7 @@ object OpenCobbledollarsAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:cobbledollars_shop"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/cobbledollars.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/cobbledollars_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/cobbledollars.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

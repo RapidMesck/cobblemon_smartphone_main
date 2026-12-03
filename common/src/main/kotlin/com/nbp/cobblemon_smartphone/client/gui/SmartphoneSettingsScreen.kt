@@ -314,6 +314,7 @@ class SmartphoneSettingsScreen(
                         theme = theme,
                         actionId = action.id,
                         defaultTexture = action.texture,
+                        glyph = action.glyph,
                         size = 30f,
                         alphaScale = if (isHidden) 0.4f else 1f
                     )

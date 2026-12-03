@@ -95,6 +95,7 @@ class SmartphoneScreen(
                 actionId = action.id,
                 defaultTexture = action.texture,
                 defaultHoverTexture = action.hoverTexture,
+                glyph = action.glyph,
                 x = screenX + x,
                 y = screenY + y,
                 width = BUTTON_WIDTH,

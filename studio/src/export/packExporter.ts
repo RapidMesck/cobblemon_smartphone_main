@@ -84,10 +84,14 @@ export function serializeScreenJson(namespace: string, screen: StudioScreen) {
 export function serializeActionJson(namespace: string, action: StudioAction) {
   const ns = slugify(namespace)
   const id = slugify(action.id)
+  const hasGlyph = Boolean(action.glyphAssetId)
+  const hasTexture = Boolean(action.textureAssetId)
+  const hasHoverTexture = Boolean(action.hoverTextureAssetId)
   return {
     id: `${ns}:${id}`,
-    texture: `${ns}:textures/gui/buttons/${id}.png`,
-    hover_texture: `${ns}:textures/gui/buttons/${id}_hover.png`,
+    ...(!hasGlyph || hasTexture ? { texture: `${ns}:textures/gui/buttons/${id}.png` } : {}),
+    ...(!hasGlyph || hasHoverTexture ? { hover_texture: `${ns}:textures/gui/buttons/${id}_hover.png` } : {}),
+    ...(hasGlyph ? { glyph: `${ns}:textures/gui/buttons/${id}_glyph.png` } : {}),
     ...(action.open_screen ? { open_screen: action.open_screen } : {}),
     ...(action.functions.length > 0 ? { functions: action.functions } : {}),
     ...(action.commands.length > 0 ? { commands: action.commands } : {}),
@@ -448,6 +452,7 @@ export async function exportProjectZip(
       }
       writeBtnAsset(action.textureAssetId, `assets/${ns}/textures/gui/buttons/${id}.png`)
       writeBtnAsset(action.hoverTextureAssetId, `assets/${ns}/textures/gui/buttons/${id}_hover.png`)
+      writeBtnAsset(action.glyphAssetId, `assets/${ns}/textures/gui/buttons/${id}_glyph.png`)
     }
   }
 

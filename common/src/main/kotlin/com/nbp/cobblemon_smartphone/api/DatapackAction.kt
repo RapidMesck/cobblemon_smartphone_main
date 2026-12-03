@@ -19,18 +19,19 @@ class DatapackAction(private val definition: DatapackActionDefinition) : Smartph
     override val id: String
         get() = definition.id
 
+    override val glyph: ResourceLocation?
+        get() = parseTexture(definition.glyph)
+
+    // texture / hover_texture are optional when a glyph is set; fall back to the glyph itself.
     override val texture: ResourceLocation
-        get() = parseTextureOrFallback(definition.texture)
+        get() = parseTexture(definition.texture) ?: glyph ?: FALLBACK_TEXTURE
 
     override val hoverTexture: ResourceLocation
-        get() = parseTextureOrFallback(definition.hoverTexture)
+        get() = parseTexture(definition.hoverTexture)
+            ?: if (glyph != null) texture else FALLBACK_TEXTURE
 
-    private fun parseTextureOrFallback(raw: String?): ResourceLocation {
-        if (!raw.isNullOrBlank()) {
-            ResourceLocation.tryParse(raw)?.let { return it }
-        }
-        return FALLBACK_TEXTURE
-    }
+    private fun parseTexture(raw: String?): ResourceLocation? =
+        if (raw.isNullOrBlank()) null else ResourceLocation.tryParse(raw)
 
     companion object {
         private val FALLBACK_TEXTURE = ResourceLocation.fromNamespaceAndPath(

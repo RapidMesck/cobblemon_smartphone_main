@@ -33,8 +33,8 @@ Restart the server or run `/reload` — the button appears automatically.
 | Field | Type | Description |
 |---|---|---|
 | `id` | String | Unique identifier. **Must** follow `<namespace>:<path>` format (e.g., `mypack:my_action`). |
-| `texture` | String | Texture for the button. Format: `<namespace>:textures/gui/buttons/<file>.png`. Size: 36×36 pixels. |
-| `hover_texture` | String | Texture shown on mouse hover. Same format as `texture`. |
+| `texture` | String | Texture for the button. Format: `<namespace>:textures/gui/buttons/<file>.png`. Size: 36×36 pixels. Optional if `glyph` is set. |
+| `hover_texture` | String | Texture shown on mouse hover. Same format as `texture`. Optional if `glyph` is set. |
 
 Every action must define at least one entry in `commands`, `functions`, `use_items`, or `patchouli_book`.
 
@@ -42,6 +42,7 @@ Every action must define at least one entry in `commands`, `functions`, `use_ite
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `glyph` | String | `null` | Glyph mask texture (36×36, white on transparent). When set, the icon is rendered dynamically like the built-in apps: tinted to the active theme over the theme-tinted squircle, brightening on hover. `texture` / `hover_texture` are then not drawn. A theme `app_icons` override for this action still takes priority. See [Glyph Icons](#glyph-icons). |
 | `commands` | String[] | `[]` | Commands executed as the player when the button is clicked. |
 | `functions` | String[] | `[]` | Built-in smartphone functions executed when the button is clicked. See [Built-in Functions](#built-in-functions). |
 | `use_items` | Object[] | `[]` | Items to simulate using when the button is clicked, as if right-clicked in the air. See [Simulated Item Use](#simulated-item-use). |
@@ -50,6 +51,22 @@ Every action must define at least one entry in `commands`, `functions`, `use_ite
 | `cooldown_seconds` | Integer | `0` | Cooldown in seconds between uses. `0` = no cooldown. |
 | `require_mod` | String | `null` | Mod ID required for this action. If the mod is not loaded, the action is completely hidden. |
 | `require_upgrade` | String | `null` | Upgrade NBT key required on the smartphone. The action is hidden unless the player's smartphone has this upgrade installed, unless the action ID is listed in `ignoreUpgrades` in the mod config. See [Upgrade Support](#upgrade-support). |
+
+### Glyph Icons
+
+Instead of finished `texture` / `hover_texture` images, an action can provide a single `glyph` mask and let the
+smartphone automatically render it in the current theme colors. The glyph is a 36×36 PNG, white on transparent.
+The smartphone applies the theme's primary color and hover brightness automatically.
+
+```json
+{
+  "id": "mypack:hello",
+  "glyph": "mypack:textures/gui/glyphs/hello.png",
+  "commands": ["say Hello from smartphone!"]
+}
+```
+
+The mod's own glyphs can be reused, e.g. `"glyph": "cobblemon_smartphone:textures/gui/buttons/glyphs/heal.png"`.
 
 ## Built-in Functions
 

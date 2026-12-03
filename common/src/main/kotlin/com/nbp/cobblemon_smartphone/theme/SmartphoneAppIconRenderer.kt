@@ -7,14 +7,18 @@ import net.minecraft.resources.ResourceLocation
 import kotlin.math.roundToInt
 
 /**
- * Renders built-in minimalist app icons using Style B dynamic theme tinting:
- * 1. Squircle body tinted with theme `headerNavy` + `primary` (semi-transparent glass)
- * 2. Subtle top sheen + inner rim
- * 3. 1px squircle border tinted with theme `primary` (or bright `primaryHover` on hover)
- * 4. Monochrome glyph tinted with theme `textSecondary` + white (pure white on hover)
+ * Renders smartphone app icons. An icon is either:
+ * - a finished texture, drawn untouched, or
+ * - a dynamic glyph, drawn with Style B theme tinting:
+ *   1. Squircle body tinted with theme `headerNavy` + `primary` (semi-transparent glass)
+ *   2. Subtle top sheen + inner rim
+ *   3. 1px squircle border tinted with theme `primary` (or bright `primaryHover` on hover)
+ *   4. Monochrome glyph tinted with theme `textSecondary` + white (pure white on hover)
  *
- * Custom theme `app_icons` overrides and external datapack icons bypass dynamic tinting
- * and render their own texture untouched.
+ * Built-in and external actions use the same system: an action supplies a glyph via
+ * [com.nbp.cobblemon_smartphone.api.SmartphoneAction.glyph] (mod API) or the `glyph` field
+ * (datapack API). Custom theme `app_icons` / `app_hover_icons` overrides always win and render
+ * as finished textures.
  */
 object SmartphoneAppIconRenderer {
     val SQUIRCLE_BODY: ResourceLocation = ResourceLocation.fromNamespaceAndPath(
@@ -30,12 +34,14 @@ object SmartphoneAppIconRenderer {
         "textures/gui/buttons/base/squircle_border.png"
     )
 
-    val BUILTIN_GLYPH_STEMS: Set<String> = setOf(
-        "ae2", "app_store", "calculator", "calendar", "cloud", "cobbledollars", "crafting", "fishnav", "gps", "heal",
-        "notes", "patchouli", "pc", "pokedex", "pokeinfo", "pokenav", "refinedstorage",
-        "rotom", "social", "structure_compass", "toms_storage", "trainer",
-        "waystone", "wireless"
-    )
+    /** Result of [resolveAppGlyphIcon]. */
+    sealed interface ResolvedAppIcon {
+        /** A finished icon texture, drawn untouched. */
+        data class Texture(val texture: ResourceLocation) : ResolvedAppIcon
+
+        /** A monochrome glyph mask, drawn over the theme-tinted squircle (Style B). */
+        data class Glyph(val glyph: ResourceLocation) : ResolvedAppIcon
+    }
 
     data class StyleBPalette(
         val bodyArgb: Int,
@@ -78,36 +84,45 @@ object SmartphoneAppIconRenderer {
     }
 
     /**
-     * Returns the built-in glyph texture if this icon should be rendered dynamically with Style B,
-     * or null if it has a custom theme override or is an external/datapack texture.
+     * Resolves whether an app icon is a finished texture or a dynamically rendered glyph.
+     *
+     * - A theme `app_icons` / `app_hover_icons` override for [actionId] → [ResolvedAppIcon.Texture] (the override).
+     * - Otherwise, a non-null [glyph] → [ResolvedAppIcon.Glyph].
+     * - Otherwise → [ResolvedAppIcon.Texture] of [defaultTexture].
+     *
+     * @param defaultTexture the action's texture, or its hover texture when [hovered] is true.
      */
-    fun resolveBuiltInGlyph(
+    fun resolveAppGlyphIcon(
         theme: SmartphoneTheme,
         actionId: String?,
         defaultTexture: ResourceLocation,
+        glyph: ResourceLocation?,
         hovered: Boolean = false
-    ): ResourceLocation? {
+    ): ResolvedAppIcon {
         if (actionId != null) {
-            val hasOverride = if (hovered) {
-                theme.hasCustomAppHoverIcon(actionId, defaultTexture)
+            val override = if (glyph != null && defaultTexture == glyph) {
+                if (hovered) {
+                    theme.appHoverIcons[actionId] ?: theme.appIcons[actionId]
+                } else {
+                    theme.appIcons[actionId]
+                }
+            } else if (hovered) {
+                if (theme.hasCustomAppHoverIcon(actionId, defaultTexture)) {
+                    theme.getAppHoverIcon(actionId, defaultTexture)
+                } else {
+                    null
+                }
+            } else if (theme.hasCustomAppIcon(actionId, defaultTexture)) {
+                theme.getAppIcon(actionId, defaultTexture)
             } else {
-                theme.hasCustomAppIcon(actionId, defaultTexture)
+                null
             }
-            if (hasOverride) return null
+            if (override != null) {
+                return ResolvedAppIcon.Texture(override)
+            }
         }
-
-        if (defaultTexture.namespace != CobblemonSmartphone.ID) return null
-        val prefix = "textures/gui/buttons/"
-        if (!defaultTexture.path.startsWith(prefix) || !defaultTexture.path.endsWith(".png")) return null
-        val fileName = defaultTexture.path.removePrefix(prefix)
-        if (fileName.contains('/')) return null
-        val stem = fileName.removeSuffix(".png").removeSuffix("_hover")
-        if (stem !in BUILTIN_GLYPH_STEMS) return null
-
-        return ResourceLocation.fromNamespaceAndPath(
-            CobblemonSmartphone.ID,
-            "textures/gui/buttons/glyphs/$stem.png"
-        )
+        if (glyph != null) return ResolvedAppIcon.Glyph(glyph)
+        return ResolvedAppIcon.Texture(defaultTexture)
     }
 
     fun render(
@@ -116,35 +131,34 @@ object SmartphoneAppIconRenderer {
         actionId: String,
         defaultTexture: ResourceLocation,
         defaultHoverTexture: ResourceLocation,
+        glyph: ResourceLocation?,
         x: Int,
         y: Int,
         width: Int,
         height: Int,
         hovered: Boolean
     ) {
-        val matrices = guiGraphics.pose()
-        val glyphTexture = resolveBuiltInGlyph(
+        val resolved = resolveAppGlyphIcon(
             theme = theme,
             actionId = actionId,
             defaultTexture = if (hovered) defaultHoverTexture else defaultTexture,
+            glyph = glyph,
             hovered = hovered
         )
 
-        if (glyphTexture == null) {
-            val texture = if (hovered) {
-                theme.getAppHoverIcon(actionId, defaultHoverTexture)
-            } else {
-                theme.getAppIcon(actionId, defaultTexture)
+        val glyphTexture = when (resolved) {
+            is ResolvedAppIcon.Texture -> {
+                blitk(
+                    matrixStack = guiGraphics.pose(),
+                    texture = resolved.texture,
+                    x = x,
+                    y = y,
+                    width = width,
+                    height = height
+                )
+                return
             }
-            blitk(
-                matrixStack = matrices,
-                texture = texture,
-                x = x,
-                y = y,
-                width = width,
-                height = height
-            )
-            return
+            is ResolvedAppIcon.Glyph -> resolved.glyph
         }
 
         val palette = computePalette(theme.colors, hovered)

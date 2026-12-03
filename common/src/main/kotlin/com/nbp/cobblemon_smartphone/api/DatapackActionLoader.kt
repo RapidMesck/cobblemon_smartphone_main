@@ -69,15 +69,11 @@ object DatapackActionLoader : PreparableReloadListener {
                             element, DatapackActionDefinition::class.java
                         )
                         if (definition != null && !definition.id.isNullOrBlank()) {
-                            val tex = definition.texture
-                            val hoverTex = definition.hoverTexture
-                            if (tex.isNullOrBlank() || hoverTex.isNullOrBlank() ||
-                                net.minecraft.resources.ResourceLocation.tryParse(tex) == null ||
-                                net.minecraft.resources.ResourceLocation.tryParse(hoverTex) == null
-                            ) {
+                            val iconError = validateIconFields(definition)
+                            if (iconError != null) {
                                 CobblemonSmartphone.LOGGER.warn(
-                                    "Skipping datapack action '{}' from {}: invalid or missing texture/hover_texture ('{}', '{}')",
-                                    definition.id, resourceId, tex, hoverTex
+                                    "Skipping datapack action '{}' from {}: {}",
+                                    definition.id, resourceId, iconError
                                 )
                                 continue
                             }
@@ -140,4 +136,28 @@ object DatapackActionLoader : PreparableReloadListener {
     }
 
     override fun getName() = "${CobblemonSmartphone.ID}:datapack_actions"
+
+    internal fun validateIconFields(definition: DatapackActionDefinition): String? {
+        fun invalid(raw: String?) =
+            !raw.isNullOrBlank() && net.minecraft.resources.ResourceLocation.tryParse(raw) == null
+
+        val glyph = definition.glyph
+        val tex = definition.texture
+        val hoverTex = definition.hoverTexture
+        val hasGlyph = !glyph.isNullOrBlank()
+
+        if (invalid(glyph)) {
+            return "invalid glyph '$glyph'"
+        }
+        if (invalid(tex)) {
+            return "invalid texture '$tex'"
+        }
+        if (invalid(hoverTex)) {
+            return "invalid hover_texture '$hoverTex'"
+        }
+        if (!hasGlyph && (tex.isNullOrBlank() || hoverTex.isNullOrBlank())) {
+            return "missing texture/hover_texture ('$tex', '$hoverTex') and no glyph"
+        }
+        return null
+    }
 }

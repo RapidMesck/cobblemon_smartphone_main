@@ -16,6 +16,7 @@ object OpenRefinedStorageAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:refinedstorage_grid"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/refinedstorage.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/refinedstorage_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/refinedstorage.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

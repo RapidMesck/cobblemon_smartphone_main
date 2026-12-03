@@ -18,6 +18,7 @@ object CraftingAction : SmartphoneAction {
         CobblemonSmartphone.ID,
         "textures/gui/buttons/crafting_hover.png"
     )
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/crafting.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

@@ -63,6 +63,7 @@ class AppStoreScreen(
         val title: String,
         val description: String,
         val iconTexture: ResourceLocation,
+        val iconGlyph: ResourceLocation?,
         val isInstalled: Boolean,
         val hasSdCard: Boolean
     )
@@ -201,6 +202,7 @@ class AppStoreScreen(
                     theme = theme,
                     actionId = entry.actionId,
                     defaultTexture = entry.iconTexture,
+                    glyph = entry.iconGlyph,
                     size = 30f,
                     alphaScale = if (!entry.isInstalled && !entry.hasSdCard) 0.6f else 1f
                 )
@@ -305,6 +307,7 @@ class AppStoreScreen(
             val descKey = "cobblemon_smartphone.app_store.desc.${upgrade.nbtKey}"
             val description = Component.translatableWithFallback(descKey, "").string
             val iconTex = action?.texture ?: AppStoreAction.texture
+            val iconGlyph = if (action != null) action.glyph else AppStoreAction.glyph
             val installed = isInstalled(phone, upgrade.nbtKey, upgrade.actionId)
             val hasSd = player != null && playerHasSdCard(player, upgrade.nbtKey)
 
@@ -314,6 +317,7 @@ class AppStoreScreen(
                 title = title,
                 description = description,
                 iconTexture = iconTex,
+                iconGlyph = iconGlyph,
                 isInstalled = installed,
                 hasSdCard = hasSd
             )
@@ -338,6 +342,7 @@ class AppStoreScreen(
                     ""
                 ).string,
                 iconTexture = action.texture,
+                iconGlyph = action.glyph,
                 isInstalled = installed,
                 hasSdCard = hasSd
             )
@@ -359,6 +364,7 @@ class AppStoreScreen(
                         ""
                     ).string,
                     iconTexture = AppStoreAction.texture,
+                    iconGlyph = AppStoreAction.glyph,
                     isInstalled = phone?.hasUpgrade(key) == true,
                     hasSdCard = true
                 )

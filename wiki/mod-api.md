@@ -69,12 +69,31 @@ interface SmartphoneAction {
     val id: String                          // Unique ID: "namespace:path"
     val texture: ResourceLocation           // 36×36 PNG button texture
     val hoverTexture: ResourceLocation      // 36×36 PNG hover texture
+    val glyph: ResourceLocation? = null     // Optional 36×36 glyph mask for theme-tinted rendering
 
     fun onClick()                           // Called when player clicks the button
     fun isEnabled(): Boolean = true         // Return false to hide the button
     fun badgeCount(): Int = 0               // Notification badge count; 0 = no badge
 }
 ```
+
+### `glyph`
+
+Optional. When set, your icon is rendered the same way as the built-in apps: the glyph is tinted to
+the active theme and drawn over the theme-tinted squircle background, brightening on hover. `texture`
+and `hoverTexture` are then not drawn (they are still used as the fallback for theme `app_icons`
+lookups by file name).
+
+The glyph is a 36×36 PNG mask: white shapes on a transparent background. One glyph is used for both
+the normal and hover states. Return `null` (the default) to draw `texture` / `hoverTexture` as
+finished icons.
+
+```kotlin
+override val glyph = ResourceLocation.fromNamespaceAndPath("mymod", "textures/gui/glyphs/hello.png")
+```
+
+A theme `app_icons` / `app_hover_icons` override for your action ID still takes priority over the glyph.
+The mod's own glyphs live at `cobblemon_smartphone:textures/gui/buttons/glyphs/<name>.png` if you want to reuse one.
 
 ### `onClick()`
 

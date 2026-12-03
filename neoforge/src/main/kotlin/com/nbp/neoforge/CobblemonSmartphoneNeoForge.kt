@@ -87,13 +87,14 @@ class CobblemonSmartphoneNeoForge : Implementation {
             val data = DatapackActionLoader.getDefinitions().map { def ->
                 SyncedActionData(
                     def.id,
-                    def.texture,
-                    def.hoverTexture,
+                    def.texture.orEmpty(),
+                    def.hoverTexture.orEmpty(),
                     def.requireUpgrade,
                     def.requireMod,
                     def.cooldownSeconds,
                     def.patchouliBook,
-                    def.openScreen
+                    def.openScreen,
+                    def.glyph
                 )
             }
             SyncDatapackActionsPacket(data).sendToPlayer(player)
@@ -166,13 +167,14 @@ class CobblemonSmartphoneNeoForge : Implementation {
             val actionData = DatapackActionLoader.getDefinitions().map { def ->
                 SyncedActionData(
                     def.id,
-                    def.texture,
-                    def.hoverTexture,
+                    def.texture.orEmpty(),
+                    def.hoverTexture.orEmpty(),
                     def.requireUpgrade,
                     def.requireMod,
                     def.cooldownSeconds,
                     def.patchouliBook,
-                    def.openScreen
+                    def.openScreen,
+                    def.glyph
                 )
             }
             val screensPayload = com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenLoader.getSyncPayloads()

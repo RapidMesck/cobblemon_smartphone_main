@@ -16,6 +16,7 @@ object OpenWaystonesAction : SmartphoneAction {
     override val id = "${CobblemonSmartphone.ID}:waystones_warp_stone"
     override val texture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/waystone.png")
     override val hoverTexture = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/waystone_hover.png")
+    override val glyph: ResourceLocation = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "textures/gui/buttons/glyphs/waystone.png")
 
     override fun onClick() {
         val player = Minecraft.getInstance().player ?: return

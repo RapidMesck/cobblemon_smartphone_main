@@ -5,9 +5,10 @@ import com.google.gson.annotations.SerializedName
 
 data class DatapackActionDefinition(
     val id: String,
-    val texture: String,
+    val texture: String? = null,
     @SerializedName("hover_texture")
-    val hoverTexture: String,
+    val hoverTexture: String? = null,
+    val glyph: String? = null,
     val commands: List<String?>? = emptyList(),
     val functions: List<String?>? = emptyList(),
     @SerializedName("use_items")
