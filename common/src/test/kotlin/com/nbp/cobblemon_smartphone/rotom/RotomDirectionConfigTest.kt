@@ -84,4 +84,31 @@ class RotomDirectionConfigTest {
             assertEquals(0.0f, invertedPitch, 0.001f)
         }
     }
+
+    @Test
+    fun `computeCameraGaze handles first person and null camera types without enum switch`() {
+        val headYaw = 20.0f
+        val headPitch = 10.0f
+
+        val (fpYaw, fpPitch) = RotomPlayerRenderLayer.computeCameraGaze(
+            CameraType.FIRST_PERSON, headYaw, headPitch,
+            invertCameraDirection = false, autoAdjustDirection = true
+        )
+        assertEquals(RotomPlayerRenderLayer.YAW_FACING_BACK - headYaw * 0.20f, fpYaw, 0.001f)
+        assertEquals(headPitch * 0.15f, fpPitch, 0.001f)
+
+        // Null fallback (and by extension any non-vanilla CameraType without triggering Kotlin enum switch)
+        val (nullYaw, nullPitch) = RotomPlayerRenderLayer.computeCameraGaze(
+            null, headYaw, headPitch,
+            invertCameraDirection = false, autoAdjustDirection = true
+        )
+        assertEquals(RotomPlayerRenderLayer.YAW_FACING_BACK - headYaw * 0.25f, nullYaw, 0.001f)
+        assertEquals(headPitch * 0.20f, nullPitch, 0.001f)
+
+        // Ensure no synthetic WhenMappings class is generated for RotomPlayerRenderLayer.Companion
+        val hasWhenMappings = RotomPlayerRenderLayer.Companion::class.java.declaredClasses.any {
+            it.simpleName == "WhenMappings"
+        }
+        assertFalse(hasWhenMappings, "computeCameraGaze must not use an exhaustive enum switch on CameraType")
+    }
 }

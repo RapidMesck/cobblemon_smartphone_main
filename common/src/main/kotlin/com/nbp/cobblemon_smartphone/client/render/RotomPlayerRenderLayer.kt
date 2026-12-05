@@ -70,7 +70,7 @@ class RotomPlayerRenderLayer(
          * Quando autoAdjustDirection está desativado, mantém o eixo fixo configurado pelo jogador.
          */
         fun computeCameraGaze(
-            cameraType: CameraType,
+            cameraType: CameraType?,
             netHeadYaw: Float,
             headPitch: Float,
             invertCameraDirection: Boolean,
@@ -80,13 +80,11 @@ class RotomPlayerRenderLayer(
                 val fixedYaw = if (invertCameraDirection) YAW_FACING_FRONT else YAW_FACING_BACK
                 return fixedYaw to 0.0f
             }
-            val lookFront = when (cameraType) {
-                CameraType.THIRD_PERSON_BACK -> invertCameraDirection
-                CameraType.THIRD_PERSON_FRONT -> !invertCameraDirection
-                CameraType.FIRST_PERSON -> invertCameraDirection
-            }
-            val headFactor = if (cameraType == CameraType.FIRST_PERSON) 0.20f else 0.25f
-            val pitchFactor = if (cameraType == CameraType.FIRST_PERSON) 0.15f else 0.20f
+            val isMirrored = cameraType?.isMirrored == true
+            val isFirstPerson = cameraType?.isFirstPerson == true
+            val lookFront = if (isMirrored) !invertCameraDirection else invertCameraDirection
+            val headFactor = if (isFirstPerson) 0.20f else 0.25f
+            val pitchFactor = if (isFirstPerson) 0.15f else 0.20f
             return if (lookFront) {
                 (YAW_FACING_FRONT + netHeadYaw * headFactor) to (-headPitch * pitchFactor)
             } else {
@@ -907,7 +905,7 @@ class RotomPlayerRenderLayer(
                 // Direção para onde o crosshair / câmera do jogador está apontando
                 val (lookYaw, lookPitch) = if (isLocalPlayer) {
                     val camera = mc.gameRenderer.mainCamera
-                    if (mc.options.cameraType == CameraType.THIRD_PERSON_FRONT) {
+                    if (mc.options.cameraType?.isMirrored == true) {
                         (camera.yRot - 180.0f) to (-camera.xRot)
                     } else {
                         camera.yRot to camera.xRot
