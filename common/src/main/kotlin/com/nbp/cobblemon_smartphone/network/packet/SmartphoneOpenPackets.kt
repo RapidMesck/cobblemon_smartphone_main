@@ -78,7 +78,8 @@ class SyncRotomEquipStatePacket(
     val hasRotom: Boolean,
     val phoneColor: String,
     val accessory: String,
-    val ribbonColor: String
+    val ribbonColor: String,
+    val invertSide: Boolean = false
 ) : CobblemonSmartphoneNetworkPacket<SyncRotomEquipStatePacket> {
     companion object {
         val ID = smartphoneResource("sync_rotom_equip_state")
@@ -88,7 +89,8 @@ class SyncRotomEquipStatePacket(
                 hasRotom = buffer.readBoolean(),
                 phoneColor = buffer.readUtf(),
                 accessory = buffer.readUtf(),
-                ribbonColor = buffer.readUtf()
+                ribbonColor = buffer.readUtf(),
+                invertSide = if (buffer.isReadable) buffer.readBoolean() else false
             )
         }
     }
@@ -101,6 +103,7 @@ class SyncRotomEquipStatePacket(
         buffer.writeUtf(phoneColor)
         buffer.writeUtf(accessory)
         buffer.writeUtf(ribbonColor)
+        buffer.writeBoolean(invertSide)
     }
 }
 

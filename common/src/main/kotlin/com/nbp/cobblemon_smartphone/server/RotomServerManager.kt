@@ -58,7 +58,8 @@ object RotomServerManager {
         val hasRotom: Boolean,
         val phoneColor: String,
         val accessory: String,
-        val ribbonColor: String
+        val ribbonColor: String,
+        val invertSide: Boolean = false
     )
 
     data class ServerSocialSession(
@@ -165,7 +166,8 @@ object RotomServerManager {
                     hasRotom = snap.hasRotom,
                     phoneColor = snap.phoneColor,
                     accessory = snap.accessory,
-                    ribbonColor = snap.ribbonColor
+                    ribbonColor = snap.ribbonColor,
+                    invertSide = snap.invertSide
                 ).sendToPlayer(player)
             }
         }
@@ -288,9 +290,10 @@ object RotomServerManager {
                 val acc = if (isRotom) (stack.getRotomAccessory() ?: "") else ""
                 val defaultColor = if (acc == "bow") DyeColor.PINK else DyeColor.LIGHT_BLUE
                 val accColor = (if (acc == "bow") stack.getRibbonDyeColor() else stack.getBowtieDyeColor()) ?: defaultColor
-                EquippedRotomSnapshot(isRotom, color, acc, accColor.serializedName)
+                val invertSide = playerConfigs[player.uuid]?.invertSide == true
+                EquippedRotomSnapshot(isRotom, color, acc, accColor.serializedName, invertSide)
             } else {
-                EquippedRotomSnapshot(false, "", "", "")
+                EquippedRotomSnapshot(false, "", "", "", false)
             }
 
             val prev = equippedSnapshots[player.uuid]
@@ -301,7 +304,8 @@ object RotomServerManager {
                     hasRotom = snapshot.hasRotom,
                     phoneColor = snapshot.phoneColor,
                     accessory = snapshot.accessory,
-                    ribbonColor = snapshot.ribbonColor
+                    ribbonColor = snapshot.ribbonColor,
+                    invertSide = snapshot.invertSide
                 )
                 for (target in players) {
                     pkt.sendToPlayer(target)

@@ -1,12 +1,18 @@
 package com.nbp.cobblemon_smartphone.rotom
 
 import com.nbp.cobblemon_smartphone.client.render.RotomPlayerRenderLayer
+import com.nbp.cobblemon_smartphone.network.packet.SaveRotomRadarPacket
+import com.nbp.cobblemon_smartphone.network.packet.SyncRotomEquipStatePacket
+import com.nbp.cobblemon_smartphone.network.packet.SyncRotomRadarPacket
+import io.netty.buffer.Unpooled
 import net.minecraft.client.CameraType
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.RegistryFriendlyByteBuf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.UUID
 
 class RotomDirectionConfigTest {
 
@@ -15,19 +21,23 @@ class RotomDirectionConfigTest {
         val defaultCfg = RotomRadarConfig()
         assertFalse(defaultCfg.invertCameraDirection)
         assertTrue(defaultCfg.autoAdjustDirection)
+        assertFalse(defaultCfg.invertSide)
 
         val customCfg = RotomRadarConfig(
             invertCameraDirection = true,
-            autoAdjustDirection = false
+            autoAdjustDirection = false,
+            invertSide = true
         )
         val restored = RotomRadarConfig.fromTag(customCfg.toTag())
         assertTrue(restored.invertCameraDirection)
         assertFalse(restored.autoAdjustDirection)
+        assertTrue(restored.invertSide)
 
         // Backwards compatibility when tags are absent
         val legacyRestored = RotomRadarConfig.fromTag(CompoundTag())
         assertFalse(legacyRestored.invertCameraDirection)
         assertTrue(legacyRestored.autoAdjustDirection)
+        assertFalse(legacyRestored.invertSide)
     }
 
     @Test
@@ -110,5 +120,46 @@ class RotomDirectionConfigTest {
             it.simpleName == "WhenMappings"
         }
         assertFalse(hasWhenMappings, "computeCameraGaze must not use an exhaustive enum switch on CameraType")
+    }
+
+    @Test
+    fun `computeShoulderX flips shoulder side when invertSide is enabled`() {
+        assertEquals(RotomPlayerRenderLayer.X_SHOULDER, RotomPlayerRenderLayer.computeShoulderX(false), 0.001f)
+        assertEquals(-RotomPlayerRenderLayer.X_SHOULDER, RotomPlayerRenderLayer.computeShoulderX(true), 0.001f)
+    }
+
+    @Test
+    fun `radar and equip packets preserve invertSide and remain backwards compatible`() {
+        val cfg = RotomRadarConfig(invertSide = true, invertCameraDirection = true, autoAdjustDirection = false)
+
+        val saveBuf = RegistryFriendlyByteBuf(Unpooled.buffer(), null)
+        SaveRotomRadarPacket(cfg).encode(saveBuf)
+        val decodedSave = SaveRotomRadarPacket.decode(saveBuf)
+        assertTrue(decodedSave.config.invertSide)
+        assertTrue(decodedSave.config.invertCameraDirection)
+        assertFalse(decodedSave.config.autoAdjustDirection)
+
+        val syncBuf = RegistryFriendlyByteBuf(Unpooled.buffer(), null)
+        SyncRotomRadarPacket(cfg).encode(syncBuf)
+        val decodedSync = SyncRotomRadarPacket.decode(syncBuf)
+        assertTrue(decodedSync.config.invertSide)
+
+        val playerUuid = UUID.randomUUID()
+        val equipBuf = RegistryFriendlyByteBuf(Unpooled.buffer(), null)
+        SyncRotomEquipStatePacket(playerUuid, true, "RED", "bow", "pink", invertSide = true).encode(equipBuf)
+        val decodedEquip = SyncRotomEquipStatePacket.decode(equipBuf)
+        assertEquals(playerUuid, decodedEquip.playerUuid)
+        assertTrue(decodedEquip.hasRotom)
+        assertTrue(decodedEquip.invertSide)
+
+        // Legacy SyncRotomEquipStatePacket without trailing invertSide boolean
+        val legacyEquipBuf = RegistryFriendlyByteBuf(Unpooled.buffer(), null)
+        legacyEquipBuf.writeUUID(playerUuid)
+        legacyEquipBuf.writeBoolean(true)
+        legacyEquipBuf.writeUtf("RED")
+        legacyEquipBuf.writeUtf("")
+        legacyEquipBuf.writeUtf("")
+        val decodedLegacyEquip = SyncRotomEquipStatePacket.decode(legacyEquipBuf)
+        assertFalse(decodedLegacyEquip.invertSide)
     }
 }

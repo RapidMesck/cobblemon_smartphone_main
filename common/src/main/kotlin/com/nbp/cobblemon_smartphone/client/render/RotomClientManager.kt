@@ -35,7 +35,8 @@ object RotomClientManager {
         val phoneColor: String,
         val accessory: String,
         val ribbonColor: String,
-        val cachedStack: ItemStack?
+        val cachedStack: ItemStack?,
+        val invertSide: Boolean = false
     )
 
     private val remoteRotomVisuals = ConcurrentHashMap<UUID, RemoteRotomVisual>()
@@ -121,12 +122,21 @@ object RotomClientManager {
         }
     }
 
+    fun isPlayerSideInverted(uuid: UUID): Boolean {
+        val mc = runCatching { Minecraft.getInstance() }.getOrNull()
+        if (mc?.player?.uuid == uuid) {
+            return com.nbp.cobblemon_smartphone.client.RotomRadarClientState.config.invertSide
+        }
+        return remoteRotomVisuals[uuid]?.invertSide == true
+    }
+
     fun setRemoteRotomEquipState(
         uuid: UUID,
         hasRotom: Boolean,
         phoneColor: String,
         accessory: String,
-        ribbonColor: String
+        ribbonColor: String,
+        invertSide: Boolean = false
     ) {
         serverSocialSyncReceived = true
         if (phoneColor.isBlank()) {
@@ -168,7 +178,8 @@ object RotomClientManager {
             phoneColor = phoneColor,
             accessory = accessory,
             ribbonColor = ribbonColor,
-            cachedStack = stack
+            cachedStack = stack,
+            invertSide = invertSide
         )
     }
 

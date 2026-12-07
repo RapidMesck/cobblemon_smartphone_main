@@ -376,6 +376,8 @@
   "cobblemon_smartphone.rotom.setting_hud_tracker_title": "HUD 追踪全息投影",
   "cobblemon_smartphone.rotom.setting_invert_direction_desc": "背对摄像机方向注视",
   "cobblemon_smartphone.rotom.setting_invert_direction_title": "反转朝向",
+  "cobblemon_smartphone.rotom.setting_invert_side_desc": "将洛托姆移动到左肩",
+  "cobblemon_smartphone.rotom.setting_invert_side_title": "反转位置",
   "cobblemon_smartphone.rotom.setting_language_desc": "趣闻语言：英语或葡萄牙语",
   "cobblemon_smartphone.rotom.setting_language_title": "洛托姆语言",
   "cobblemon_smartphone.rotom.setting_radar_desc": "扫描附近的宝可梦",

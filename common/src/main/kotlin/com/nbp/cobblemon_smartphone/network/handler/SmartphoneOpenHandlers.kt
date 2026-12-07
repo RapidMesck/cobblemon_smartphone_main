@@ -36,7 +36,8 @@ object SyncRotomEquipStateHandler : ClientNetworkPacketHandler<SyncRotomEquipSta
                 hasRotom = packet.hasRotom,
                 phoneColor = packet.phoneColor,
                 accessory = packet.accessory,
-                ribbonColor = packet.ribbonColor
+                ribbonColor = packet.ribbonColor,
+                invertSide = packet.invertSide
             )
         }
     }

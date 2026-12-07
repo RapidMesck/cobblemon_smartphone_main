@@ -376,6 +376,8 @@
   "cobblemon_smartphone.rotom.setting_hud_tracker_title": "HUD Tracker Hologram",
   "cobblemon_smartphone.rotom.setting_invert_direction_desc": "Look away from the camera",
   "cobblemon_smartphone.rotom.setting_invert_direction_title": "Invert Direction",
+  "cobblemon_smartphone.rotom.setting_invert_side_desc": "Move Rotom to the left shoulder",
+  "cobblemon_smartphone.rotom.setting_invert_side_title": "Invert Side",
   "cobblemon_smartphone.rotom.setting_language_desc": "Curiosity language: English or Portuguese",
   "cobblemon_smartphone.rotom.setting_language_title": "Rotom Language",
   "cobblemon_smartphone.rotom.setting_radar_desc": "Scan nearby Pokémon",

@@ -49,6 +49,7 @@ class SyncRotomRadarPacket(val config: RotomRadarConfig) : CobblemonSmartphoneNe
             } else {
                 RotomRadarConfig.DEFAULT_AUTO_CLOSE_SECONDS
             }
+            val invertSide = if (buffer.isReadable) buffer.readBoolean() else false
             return SyncRotomRadarPacket(
                 RotomRadarConfig(
                     enabled = enabled,
@@ -62,6 +63,7 @@ class SyncRotomRadarPacket(val config: RotomRadarConfig) : CobblemonSmartphoneNe
                     hudTracker = hudTracker,
                     invertCameraDirection = invertCameraDirection,
                     autoAdjustDirection = autoAdjustDirection,
+                    invertSide = invertSide,
                     firstPersonBroadcast = firstPersonBroadcast,
                     autoCloseDialogue = autoCloseDialogue,
                     autoCloseSeconds = autoCloseSeconds
@@ -101,5 +103,6 @@ class SyncRotomRadarPacket(val config: RotomRadarConfig) : CobblemonSmartphoneNe
                 RotomRadarConfig.MAX_AUTO_CLOSE_SECONDS
             )
         )
+        buffer.writeBoolean(config.invertSide)
     }
 }

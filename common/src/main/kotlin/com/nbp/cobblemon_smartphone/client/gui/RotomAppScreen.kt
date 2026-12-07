@@ -268,6 +268,15 @@ class RotomAppScreen(
             }
             buildToggleRow(
                 list,
+                lang("setting_invert_side_title"),
+                lang("setting_invert_side_desc"),
+                config.invertSide
+            ) {
+                config.invertSide = !config.invertSide
+                RotomRadarClientState.saveConfig()
+            }
+            buildToggleRow(
+                list,
                 lang("setting_invert_direction_title"),
                 lang("setting_invert_direction_desc"),
                 config.invertCameraDirection

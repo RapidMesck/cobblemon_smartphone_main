@@ -53,6 +53,7 @@ data class RotomRadarConfig(
     var hudTracker: Boolean = true,
     var invertCameraDirection: Boolean = false,
     var autoAdjustDirection: Boolean = true,
+    var invertSide: Boolean = false,
     var firstPersonBroadcast: Boolean = true,
     var autoCloseDialogue: Boolean = true,
     var autoCloseSeconds: Int = DEFAULT_AUTO_CLOSE_SECONDS
@@ -80,6 +81,7 @@ data class RotomRadarConfig(
         tag.putBoolean("hudTracker", hudTracker)
         tag.putBoolean("invertCameraDirection", invertCameraDirection)
         tag.putBoolean("autoAdjustDirection", autoAdjustDirection)
+        tag.putBoolean("invertSide", invertSide)
         tag.putBoolean("firstPersonBroadcast", firstPersonBroadcast)
         tag.putBoolean("autoCloseDialogue", autoCloseDialogue)
         tag.putInt("autoCloseSeconds", autoCloseSeconds.coerceIn(MIN_AUTO_CLOSE_SECONDS, MAX_AUTO_CLOSE_SECONDS))
@@ -120,6 +122,7 @@ data class RotomRadarConfig(
                 hudTracker = if (tag.contains("hudTracker")) tag.getBoolean("hudTracker") else true,
                 invertCameraDirection = if (tag.contains("invertCameraDirection")) tag.getBoolean("invertCameraDirection") else false,
                 autoAdjustDirection = if (tag.contains("autoAdjustDirection")) tag.getBoolean("autoAdjustDirection") else true,
+                invertSide = if (tag.contains("invertSide")) tag.getBoolean("invertSide") else false,
                 firstPersonBroadcast = if (tag.contains("firstPersonBroadcast")) tag.getBoolean("firstPersonBroadcast") else true,
                 autoCloseDialogue = if (tag.contains("autoCloseDialogue")) tag.getBoolean("autoCloseDialogue") else true,
                 autoCloseSeconds = if (tag.contains("autoCloseSeconds")) {

@@ -61,6 +61,12 @@ class RotomPlayerRenderLayer(
         const val Y_SHOULDER_CROUCHING = -0.15f
         const val Z_SHOULDER = 0.05f
 
+        /**
+         * Calcula o deslocamento lateral (eixo X no espaço do jogador) do ombro onde o Rotom repousa.
+         * Por padrão fica no ombro direito ([X_SHOULDER]); quando [invertSide] está ativo, vai para o ombro esquerdo.
+         */
+        fun computeShoulderX(invertSide: Boolean): Float = if (invertSide) -X_SHOULDER else X_SHOULDER
+
         // Orientações base do Rotom
         const val YAW_FACING_FRONT = 15.0f  // Rosto do Rotom voltado para a frente
         const val YAW_FACING_BACK = 195.0f  // Rosto do Rotom voltado para as costas / trás
@@ -131,6 +137,7 @@ class RotomPlayerRenderLayer(
             var scanWorldPitch: Float = 0.0f
             var scanWorldRoll: Float = 0.0f
             var dialogueProgress: Float = 0.0f
+            var currentSideSign: Float = 1.0f
         }
 
         data class SocialAnchor(
@@ -460,6 +467,8 @@ class RotomPlayerRenderLayer(
             val radarCfg = RotomRadarClientState.config
             val autoAdjust = if (isLocalPlayer) radarCfg.autoAdjustDirection else true
             val invertDir = if (isLocalPlayer) radarCfg.invertCameraDirection else false
+            val invertSide = if (isLocalPlayer) radarCfg.invertSide else RotomClientManager.isPlayerSideInverted(player.uuid)
+            val targetSideSign = if (invertSide) -1.0f else 1.0f
 
             if (nearbyPlayer != null && autoAdjust) {
                 val dx = nearbyPlayer.x - player.x
@@ -493,11 +502,13 @@ class RotomPlayerRenderLayer(
             if (!animState.initialized) {
                 animState.currentYaw = finalTargetYaw
                 animState.currentPitch = finalTargetPitch
+                animState.currentSideSign = targetSideSign
                 animState.initialized = true
             } else {
                 val yawDiff = Mth.wrapDegrees(finalTargetYaw - animState.currentYaw)
                 animState.currentYaw += yawDiff * (dt * 5.0f).coerceIn(0.0f, 1.0f)
                 animState.currentPitch += (finalTargetPitch - animState.currentPitch) * (dt * 5.0f).coerceIn(0.0f, 1.0f)
+                animState.currentSideSign += (targetSideSign - animState.currentSideSign) * (dt * 6.0f).coerceIn(0.0f, 1.0f)
             }
 
             val targetLagZ = (limbSwingAmount * 0.70f).coerceAtMost(0.85f)
@@ -555,7 +566,7 @@ class RotomPlayerRenderLayer(
             val runBob = (Mth.sin(time * 0.35f) * 0.035f * limbSwingAmount) * (1.0f - t)
 
             val yShoulder = Mth.lerp(animState.crouchProgress, Y_SHOULDER_STANDING, Y_SHOULDER_CROUCHING)
-            val posX = X_SHOULDER + hoverX
+            val posX = X_SHOULDER * animState.currentSideSign + hoverX
             val posY = yShoulder + hoverY + runBob + effectiveJumpLagY
             val posZ = Z_SHOULDER + effectiveLagZ + hoverZ
 
@@ -977,9 +988,10 @@ class RotomPlayerRenderLayer(
                     val rightX = -Math.cos(fpRad)
                     val rightZ = -Math.sin(fpRad)
 
-                    // Posição física de repouso no ombro direito (completamente fora da visão da câmera em 1ª pessoa)
+                    // Posição física de repouso no ombro (completamente fora da visão da câmera em 1ª pessoa)
+                    val sideSign = animState.currentSideSign
                     val shoulderOffscreenFwd = -0.32f
-                    val shoulderOffscreenRight = 0.82f
+                    val shoulderOffscreenRight = 0.82f * sideSign
                     val shoulderOffscreenUp = -0.46f
 
                     // Posição de fala na tela durante o diálogo (posicionado no lado direito da tela)
@@ -995,7 +1007,7 @@ class RotomPlayerRenderLayer(
 
                     // Animação de saída graciosa voando para fora da tela de volta ao ombro
                     val fpFwd = Mth.lerp(dismissCurve, baseFpFwd, shoulderOffscreenFwd - 0.20f)
-                    val fpRight = Mth.lerp(dismissCurve, baseFpRight, shoulderOffscreenRight + 0.35f)
+                    val fpRight = Mth.lerp(dismissCurve, baseFpRight, shoulderOffscreenRight + 0.35f * sideSign)
                     val fpUp = Mth.lerp(dismissCurve, baseFpUp, shoulderOffscreenUp - 0.15f)
 
                     val idleCamX = (fwdX * fpFwd + rightX * fpRight).toFloat()
@@ -1046,9 +1058,9 @@ class RotomPlayerRenderLayer(
                 val plRightX = -Math.cos(plYawRad)
                 val plRightZ = -Math.sin(plYawRad)
 
-                val reportWorldX = plX + plFwdX * 0.95 + plRightX * 0.18
+                val reportWorldX = plX + plFwdX * 0.95 + plRightX * (0.18 * animState.currentSideSign)
                 val reportWorldY = plFeetY + player.eyeHeight * 0.88 + Math.sin(time * 0.15) * 0.04
-                val reportWorldZ = plZ + plFwdZ * 0.95 + plRightZ * 0.18
+                val reportWorldZ = plZ + plFwdZ * 0.95 + plRightZ * (0.18 * animState.currentSideSign)
 
                 val toPlayerX = plX - reportWorldX
                 val toPlayerY = (plFeetY + player.eyeHeight) - reportWorldY
