@@ -388,6 +388,8 @@ object RotomClientManager {
             lastLocalSelfie = null
             lastLocalPhoto = null
             RotomScannerClientState.reset()
+            com.nbp.cobblemon_smartphone.client.RotomDialogueClientState.reset()
+            com.nbp.cobblemon_smartphone.client.RotomRadarClientState.reset()
             return
         }
         val isScreenOpen = RotomPlayerRenderLayer.isSmartphoneScreen(mc.screen)

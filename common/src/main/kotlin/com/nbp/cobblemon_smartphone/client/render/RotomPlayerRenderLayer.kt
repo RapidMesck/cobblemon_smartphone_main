@@ -195,10 +195,14 @@ class RotomPlayerRenderLayer(
             val hasActiveSession = RotomClientManager.hasActiveSessionFor(player.uuid)
             val isTransitioningSocial = animState != null && animState.socialProgress > 0.001f
             val hasActiveScan = animState != null && animState.scanProgress > 0.001f
-            val isScanningNow = RotomScannerClientState.getScanFor(player.uuid) != null
-            val hasActiveDialogue = RotomDialogueClientState.shouldRotomFlyInFront(player.uuid)
-            val isTransitioningDialogue = animState != null && animState.dialogueProgress > 0.001f
-            val isDismissingDialogue = RotomDialogueClientState.isDismissing(player.uuid)
+            val activeScan = RotomScannerClientState.getScanFor(player.uuid)
+            val isScanningNow = activeScan != null &&
+                activeScan.phase != com.nbp.cobblemon_smartphone.network.packet.SyncRotomScanPacket.PHASE_RETURNING &&
+                activeScan.phase != com.nbp.cobblemon_smartphone.network.packet.SyncRotomScanPacket.PHASE_IDLE
+            val allowFirstPersonDialogue = RotomRadarClientState.config.firstPersonBroadcast
+            val hasActiveDialogue = RotomDialogueClientState.shouldRotomFlyInFront(player.uuid, isFirstPerson = true)
+            val isTransitioningDialogue = allowFirstPersonDialogue && animState != null && animState.dialogueProgress > 0.001f
+            val isDismissingDialogue = RotomDialogueClientState.isDismissing(player.uuid, isFirstPerson = true)
             val isTransitioningOpen = animState != null && animState.openProgress > 0.001f
 
             if (!hasActiveSession && !isTransitioningSocial && !hasActiveScan && !isScanningNow
@@ -610,12 +614,15 @@ class RotomPlayerRenderLayer(
             val scanT = animState.scanProgress * animState.scanProgress * (3f - 2f * animState.scanProgress)
 
             // 2.2 Consultar se há diálogo ativo de curiosidade para este jogador após o scan
-            val hasActiveDialogue = RotomDialogueClientState.shouldRotomFlyInFront(player.uuid)
-            val dismissT = RotomDialogueClientState.getDismissProgress(player.uuid)
-            val isDismissing = RotomDialogueClientState.isDismissing(player.uuid)
+            val allowDialogueVisual = !isFirstPersonPass || RotomRadarClientState.config.firstPersonBroadcast
+            val hasActiveDialogue = RotomDialogueClientState.shouldRotomFlyInFront(player.uuid, isFirstPersonPass)
+            val dismissT = RotomDialogueClientState.getDismissProgress(player.uuid, isFirstPersonPass)
+            val isDismissing = RotomDialogueClientState.isDismissing(player.uuid, isFirstPersonPass)
             val targetDialogue = if (hasActiveDialogue && !isDismissing && t < 0.1f && scanT < 0.35f) 1.0f else 0.0f
             val dialogueSpeed = if (targetDialogue > 0.5f) 2.0f else 2.6f
-            if (animState.dialogueProgress < targetDialogue) {
+            if (!allowDialogueVisual) {
+                animState.dialogueProgress = 0.0f
+            } else if (animState.dialogueProgress < targetDialogue) {
                 animState.dialogueProgress = (animState.dialogueProgress + dt * dialogueSpeed).coerceAtMost(targetDialogue)
             } else if (animState.dialogueProgress > targetDialogue) {
                 animState.dialogueProgress = (animState.dialogueProgress - dt * dialogueSpeed).coerceAtLeast(targetDialogue)

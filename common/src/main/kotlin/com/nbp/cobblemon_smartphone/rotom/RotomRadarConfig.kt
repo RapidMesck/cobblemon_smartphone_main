@@ -52,8 +52,13 @@ data class RotomRadarConfig(
     var scanDisplayMode: Int = DISPLAY_FULL,
     var hudTracker: Boolean = true,
     var invertCameraDirection: Boolean = false,
-    var autoAdjustDirection: Boolean = true
+    var autoAdjustDirection: Boolean = true,
+    var firstPersonBroadcast: Boolean = true,
+    var autoCloseDialogue: Boolean = true,
+    var autoCloseSeconds: Int = DEFAULT_AUTO_CLOSE_SECONDS
 ) {
+    val autoCloseDurationMs: Long
+        get() = autoCloseSeconds.coerceIn(MIN_AUTO_CLOSE_SECONDS, MAX_AUTO_CLOSE_SECONDS) * 1000L
     val showCuriosityText: Boolean
         get() = scanDisplayMode == DISPLAY_FULL
 
@@ -75,6 +80,9 @@ data class RotomRadarConfig(
         tag.putBoolean("hudTracker", hudTracker)
         tag.putBoolean("invertCameraDirection", invertCameraDirection)
         tag.putBoolean("autoAdjustDirection", autoAdjustDirection)
+        tag.putBoolean("firstPersonBroadcast", firstPersonBroadcast)
+        tag.putBoolean("autoCloseDialogue", autoCloseDialogue)
+        tag.putInt("autoCloseSeconds", autoCloseSeconds.coerceIn(MIN_AUTO_CLOSE_SECONDS, MAX_AUTO_CLOSE_SECONDS))
 
         val list = ListTag()
         for (target in targets) {
@@ -88,6 +96,10 @@ data class RotomRadarConfig(
         const val DISPLAY_FULL = 0   // Curiosidade completa + modelo 3D + Rotom na frente
         const val DISPLAY_BRIEF = 1  // Apenas card 3D de descoberto (Rotom não vai para a frente)
         const val DISPLAY_NONE = 2   // Silencioso / Nada na tela
+
+        const val MIN_AUTO_CLOSE_SECONDS = 3
+        const val MAX_AUTO_CLOSE_SECONDS = 60
+        const val DEFAULT_AUTO_CLOSE_SECONDS = 30
 
         fun fromTag(tag: CompoundTag): RotomRadarConfig {
             val mode = if (tag.contains("scanDisplayMode")) {
@@ -107,7 +119,14 @@ data class RotomRadarConfig(
                 scanDisplayMode = mode,
                 hudTracker = if (tag.contains("hudTracker")) tag.getBoolean("hudTracker") else true,
                 invertCameraDirection = if (tag.contains("invertCameraDirection")) tag.getBoolean("invertCameraDirection") else false,
-                autoAdjustDirection = if (tag.contains("autoAdjustDirection")) tag.getBoolean("autoAdjustDirection") else true
+                autoAdjustDirection = if (tag.contains("autoAdjustDirection")) tag.getBoolean("autoAdjustDirection") else true,
+                firstPersonBroadcast = if (tag.contains("firstPersonBroadcast")) tag.getBoolean("firstPersonBroadcast") else true,
+                autoCloseDialogue = if (tag.contains("autoCloseDialogue")) tag.getBoolean("autoCloseDialogue") else true,
+                autoCloseSeconds = if (tag.contains("autoCloseSeconds")) {
+                    tag.getInt("autoCloseSeconds").coerceIn(MIN_AUTO_CLOSE_SECONDS, MAX_AUTO_CLOSE_SECONDS)
+                } else {
+                    DEFAULT_AUTO_CLOSE_SECONDS
+                }
             )
             if (tag.contains("targets", Tag.TAG_LIST.toInt())) {
                 val list = tag.getList("targets", Tag.TAG_COMPOUND.toInt())

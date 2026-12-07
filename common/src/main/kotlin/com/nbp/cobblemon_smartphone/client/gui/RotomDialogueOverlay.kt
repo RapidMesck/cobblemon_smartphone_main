@@ -76,8 +76,9 @@ object RotomDialogueOverlay {
         val font = mc.font
 
         val elapsedMs = dialogue.getElapsedMs()
+        val hasAutoClose = dialogue.hasAutoClose
         val maxDurationMs = dialogue.maxDurationMs
-        val remainingMs = maxDurationMs - elapsedMs
+        val remainingMs = if (hasAutoClose) (maxDurationMs - elapsedMs) else Long.MAX_VALUE
         val dismissProg = dialogue.getDismissProgress()
 
         // Fade in suave nos primeiros 180ms e fade out acelerado ao fechar
@@ -85,11 +86,12 @@ object RotomDialogueOverlay {
         val alphaNorm = if (dialogue.isDismissing) {
             (1.0f - dismissProg).coerceIn(0.0f, 1.0f)
         } else when {
-            remainingMs < 400L -> (remainingMs / 400.0f).coerceIn(0.0f, 1.0f)
+            hasAutoClose && remainingMs < 400L -> (remainingMs / 400.0f).coerceIn(0.0f, 1.0f)
             else -> fadeInNorm
         }
-        if (alphaNorm <= 0.01f || (elapsedMs >= maxDurationMs && !dialogue.isDismissing)) {
-            if (elapsedMs >= maxDurationMs) {
+        val expiredByAutoClose = hasAutoClose && elapsedMs >= maxDurationMs
+        if (alphaNorm <= 0.01f || (expiredByAutoClose && !dialogue.isDismissing)) {
+            if (expiredByAutoClose) {
                 RotomDialogueClientState.dismissLocalDialogue()
             }
             return
@@ -280,6 +282,17 @@ object RotomDialogueOverlay {
 
             val hintWidth = font.width(hint)
             guiGraphics.drawString(font, hint, boxX + currentBoxWidth - PADDING - hintWidth - (if (isTypingDone) 11 else 0), boxY + totalBoxHeight - 10, (alphaInt shl 24) or 0x7E8C9B, false)
+
+            // Barra discreta de progresso do auto-close na base interna da caixa
+            if (hasAutoClose && !dialogue.isDismissing && maxDurationMs > 0L) {
+                val progressRatio = (remainingMs.toFloat() / maxDurationMs.toFloat()).coerceIn(0.0f, 1.0f)
+                val barTotalWidth = (currentBoxWidth - 2).coerceAtLeast(0)
+                val barWidth = (barTotalWidth * progressRatio).toInt()
+                if (barWidth > 0) {
+                    val barColor = ((alphaNorm * 0xCC).toInt().coerceIn(0, 255) shl 24) or 0x00E5FF
+                    guiGraphics.fill(boxX + 1, boxY + totalBoxHeight - 2, boxX + 1 + barWidth, boxY + totalBoxHeight - 1, barColor)
+                }
+            }
         }
     }
 }

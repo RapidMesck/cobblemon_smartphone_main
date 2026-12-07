@@ -220,7 +220,15 @@ object RotomAutoScannerManager {
                 if (session.phaseTicks % 4 == 0) {
                     broadcastScanSync(player, session)
                 }
-                val safetyTimeout = returnTicks + 700
+                val safetyTimeout = if (config.autoCloseDialogue) {
+                    val autoCloseSec = config.autoCloseSeconds.coerceIn(
+                        RotomRadarConfig.MIN_AUTO_CLOSE_SECONDS,
+                        RotomRadarConfig.MAX_AUTO_CLOSE_SECONDS
+                    )
+                    returnTicks + (autoCloseSec * 20) + 100
+                } else {
+                    returnTicks + 6000
+                }
                 val canRelease = if (config.scanDisplayMode == RotomRadarConfig.DISPLAY_FULL) {
                     (!session.isDialogueOpen && session.phaseTicks >= effectiveReturnTicks) || session.phaseTicks >= safetyTimeout
                 } else {

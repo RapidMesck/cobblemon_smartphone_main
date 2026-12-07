@@ -5,6 +5,7 @@ import com.cobblemon.mod.common.pokemon.RenderablePokemon
 import com.mojang.blaze3d.platform.InputConstants
 import com.nbp.cobblemon_smartphone.curiosity.PokemonCuriosityRepository
 import com.nbp.cobblemon_smartphone.network.packet.RotomScanCompletePacket
+import com.nbp.cobblemon_smartphone.rotom.RotomRadarConfig
 import net.minecraft.client.Minecraft
 import org.lwjgl.glfw.GLFW
 import java.util.UUID
@@ -24,12 +25,21 @@ object RotomDialogueClientState {
         val language: String = "en",
         val isBriefMode: Boolean = false,
         val isAlreadyRegistered: Boolean = false,
+        val autoCloseEnabled: Boolean = true,
+        val autoCloseDurationMs: Long = RotomRadarConfig.DEFAULT_AUTO_CLOSE_SECONDS * 1000L,
         var cachedModel: RenderablePokemon? = null,
         var isDismissing: Boolean = false,
         var dismissStartTimeMs: Long = 0L
     ) {
+        val hasAutoClose: Boolean
+            get() = isBriefMode || autoCloseEnabled
+
         val maxDurationMs: Long
-            get() = if (isBriefMode) 4500L else 30_000L
+            get() = when {
+                isBriefMode -> 4500L
+                !autoCloseEnabled -> Long.MAX_VALUE
+                else -> autoCloseDurationMs
+            }
 
         fun getElapsedMs(now: Long = System.currentTimeMillis()): Long = (now - startTimeMs).coerceAtLeast(0L)
 
@@ -51,22 +61,40 @@ object RotomDialogueClientState {
     /**
      * Retorna true se o Rotom deve se deslocar para a frente do jogador para falar a curiosidade.
      * No modo compacto (apenas pokemon descoberto) ou silencioso, o Rotom NÃO vai para a frente do jogador!
+     * Em primeira pessoa, também respeita a opção [com.nbp.cobblemon_smartphone.rotom.RotomRadarConfig.firstPersonBroadcast].
      */
-    fun shouldRotomFlyInFront(playerUuid: UUID): Boolean {
+    fun shouldRotomFlyInFront(playerUuid: UUID, isFirstPerson: Boolean = false): Boolean {
         val dialogue = activeDialogues[playerUuid] ?: return false
-        return !dialogue.isBriefMode
+        if (dialogue.isBriefMode) return false
+        if (isFirstPerson && !RotomRadarClientState.config.firstPersonBroadcast) return false
+        return true
     }
 
-    fun getDismissProgress(playerUuid: UUID): Float {
+    fun getDismissProgress(playerUuid: UUID, isFirstPerson: Boolean = false): Float {
         val dialogue = activeDialogues[playerUuid] ?: return 0.0f
         if (dialogue.isBriefMode) return 0.0f
+        if (isFirstPerson && !RotomRadarClientState.config.firstPersonBroadcast) return 0.0f
         return dialogue.getDismissProgress()
     }
 
-    fun isDismissing(playerUuid: UUID): Boolean {
+    fun isDismissing(playerUuid: UUID, isFirstPerson: Boolean = false): Boolean {
         val dialogue = activeDialogues[playerUuid] ?: return false
         if (dialogue.isBriefMode) return false
+        if (isFirstPerson && !RotomRadarClientState.config.firstPersonBroadcast) return false
         return dialogue.isDismissing
+    }
+
+    internal fun setDialogueForTesting(dialogue: ActiveDialogue) {
+        activeDialogues[dialogue.scannerUuid] = dialogue
+    }
+
+    fun reset() {
+        activeDialogues.clear()
+        wasKeyDown = false
+    }
+
+    internal fun clearForTesting() {
+        reset()
     }
 
     fun dismissDialogue(playerUuid: UUID) {
@@ -91,8 +119,10 @@ object RotomDialogueClientState {
     }
 
     fun onScanComplete(packet: RotomScanCompletePacket) {
+        val mc = Minecraft.getInstance()
+        val isLocal = (packet.scannerPlayerUuid == mc.player?.uuid)
         val radarConfig = RotomRadarClientState.config
-        if (radarConfig.isSilentMode) return
+        if (isLocal && radarConfig.isSilentMode) return
 
         val radarLang = radarConfig.language
         val lang = if (radarLang.isNotBlank()) radarLang else RotomScannerClientState.clientConfig.curiosityLanguage
@@ -103,7 +133,11 @@ object RotomDialogueClientState {
 
         val curiosity = PokemonCuriosityRepository.getCuriosity(actualName, packet.nationalDexId)
         val isModWithoutCuriosity = (curiosity == null)
-        val isBrief = radarConfig.isBriefMode || isModWithoutCuriosity
+        val isBrief = if (isLocal) {
+            radarConfig.isBriefMode || isModWithoutCuriosity
+        } else {
+            !packet.showDialogue
+        }
 
         val title = curiosity?.name?.ifBlank { null } ?: actualName
         val dexNum = if (curiosity != null) {
@@ -129,13 +163,14 @@ object RotomDialogueClientState {
             startTimeMs = now,
             language = lang,
             isBriefMode = isBrief,
-            isAlreadyRegistered = packet.isAlreadyRegistered
+            isAlreadyRegistered = packet.isAlreadyRegistered,
+            autoCloseEnabled = if (isLocal) radarConfig.autoCloseDialogue else true,
+            autoCloseDurationMs = if (isLocal) radarConfig.autoCloseDurationMs else (RotomRadarConfig.DEFAULT_AUTO_CLOSE_SECONDS * 1000L)
         )
 
         activeDialogues[packet.scannerPlayerUuid] = dialogue
 
-        val mc = Minecraft.getInstance()
-        if (packet.scannerPlayerUuid == mc.player?.uuid) {
+        if (isLocal) {
             val player = mc.player ?: return
             // Feedback sonoro amigável do Rotom ao entregar o relatório
             player.playSound(CobblemonSounds.POKEDEX_SCAN_DETAIL, 0.75f, 1.15f)
@@ -158,7 +193,7 @@ object RotomDialogueClientState {
                 if (now - dialogue.dismissStartTimeMs >= DISMISS_DURATION_MS) {
                     iterator.remove()
                 }
-            } else if (now - dialogue.startTimeMs >= dialogue.maxDurationMs) {
+            } else if (dialogue.hasAutoClose && now - dialogue.startTimeMs >= dialogue.maxDurationMs) {
                 dialogue.isDismissing = true
                 dialogue.dismissStartTimeMs = now
                 if (uuid == localPlayer?.uuid) {

@@ -14,4 +14,8 @@ object RotomRadarClientState {
     fun saveConfig() {
         SaveRotomRadarPacket(config).sendToServer()
     }
+
+    fun reset() {
+        config = RotomRadarConfig()
+    }
 }

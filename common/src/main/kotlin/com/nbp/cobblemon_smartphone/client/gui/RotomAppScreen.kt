@@ -59,6 +59,7 @@ class RotomAppScreen(
     private var currentTab = initialTab
     private var isAddingTarget = initialAddingTarget
     private var showDefuseConfirmation = false
+    private var pendingAutoCloseSave = false
 
     private var selectedNatureIndex = 0
     private var selectedMinIvPercent = 0
@@ -235,6 +236,16 @@ class RotomAppScreen(
                 config.scanDisplayMode = mode
                 RotomRadarClientState.saveConfig()
             }
+            buildToggleRow(
+                list,
+                lang("setting_fp_broadcast_title"),
+                lang("setting_fp_broadcast_desc"),
+                config.firstPersonBroadcast
+            ) {
+                config.firstPersonBroadcast = !config.firstPersonBroadcast
+                RotomRadarClientState.saveConfig()
+            }
+            buildAutoCloseCard(list)
             buildSegmentedRow(
                 builder = list,
                 title = lang("setting_language_title"),
@@ -310,6 +321,76 @@ class RotomAppScreen(
                     onClick = {
                         playClickSound()
                         RotomDroneClientManager.activate(color, smartphoneStack)
+                    }
+                )
+            }
+        }
+    }
+
+    private fun buildAutoCloseCard(builder: HdBuilder) {
+        builder.card(
+            gap = 5f,
+            padding = HdPadding.symmetric(horizontal = 8f, vertical = 6f),
+            radius = 8f,
+            shadowBlur = 3f
+        ) { card ->
+            card.row(
+                gap = 8f,
+                crossAlign = HdAlign.CENTER,
+                width = HdSizeSpec.Fill
+            ) { row ->
+                onClick = {
+                    playClickSound()
+                    config.autoCloseDialogue = !config.autoCloseDialogue
+                    RotomRadarClientState.saveConfig()
+                }
+                row.column(gap = 1.5f, width = HdSizeSpec.Weight(1f)) { col ->
+                    col.text(
+                        lang("setting_autoclose_title"),
+                        size = 9.6f,
+                        weight = HdTextLayout.Weight.BOLD,
+                        color = HdColorSpec.Token("text_dark")
+                    )
+                    col.text(
+                        lang("setting_autoclose_desc"),
+                        size = 8.2f,
+                        color = HdColorSpec.Token("text_dark_muted"),
+                        wrap = true
+                    ) {
+                        width = HdSizeSpec.Fill
+                    }
+                }
+                row.switch(
+                    checked = config.autoCloseDialogue,
+                    onToggle = {
+                        playClickSound()
+                        config.autoCloseDialogue = !config.autoCloseDialogue
+                        RotomRadarClientState.saveConfig()
+                    }
+                )
+            }
+            if (config.autoCloseDialogue) {
+                val clampedSeconds = config.autoCloseSeconds.coerceIn(
+                    RotomRadarConfig.MIN_AUTO_CLOSE_SECONDS,
+                    RotomRadarConfig.MAX_AUTO_CLOSE_SECONDS
+                )
+                card.slider(
+                    value = clampedSeconds.toFloat(),
+                    min = RotomRadarConfig.MIN_AUTO_CLOSE_SECONDS.toFloat(),
+                    max = RotomRadarConfig.MAX_AUTO_CLOSE_SECONDS.toFloat(),
+                    step = 1f,
+                    label = lang("setting_autoclose_time"),
+                    showValue = true,
+                    valueFormat = { "${it.toInt()}s" },
+                    onChange = { newValue ->
+                        val nextSeconds = newValue.toInt().coerceIn(
+                            RotomRadarConfig.MIN_AUTO_CLOSE_SECONDS,
+                            RotomRadarConfig.MAX_AUTO_CLOSE_SECONDS
+                        )
+                        if (nextSeconds != config.autoCloseSeconds) {
+                            config.autoCloseSeconds = nextSeconds
+                            pendingAutoCloseSave = true
+                        }
                     }
                 )
             }
@@ -860,6 +941,24 @@ class RotomAppScreen(
                 }
             }
         }
+    }
+
+    private fun flushPendingAutoCloseSave() {
+        if (pendingAutoCloseSave) {
+            pendingAutoCloseSave = false
+            RotomRadarClientState.saveConfig()
+        }
+    }
+
+    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        val handled = super.mouseReleased(mouseX, mouseY, button)
+        flushPendingAutoCloseSave()
+        return handled
+    }
+
+    override fun removed() {
+        flushPendingAutoCloseSave()
+        super.removed()
     }
 
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {

@@ -42,6 +42,13 @@ class SyncRotomRadarPacket(val config: RotomRadarConfig) : CobblemonSmartphoneNe
             val hudTracker = if (buffer.isReadable) buffer.readBoolean() else true
             val invertCameraDirection = if (buffer.isReadable) buffer.readBoolean() else false
             val autoAdjustDirection = if (buffer.isReadable) buffer.readBoolean() else true
+            val firstPersonBroadcast = if (buffer.isReadable) buffer.readBoolean() else true
+            val autoCloseDialogue = if (buffer.isReadable) buffer.readBoolean() else true
+            val autoCloseSeconds = if (buffer.isReadable) {
+                buffer.readVarInt().coerceIn(RotomRadarConfig.MIN_AUTO_CLOSE_SECONDS, RotomRadarConfig.MAX_AUTO_CLOSE_SECONDS)
+            } else {
+                RotomRadarConfig.DEFAULT_AUTO_CLOSE_SECONDS
+            }
             return SyncRotomRadarPacket(
                 RotomRadarConfig(
                     enabled = enabled,
@@ -54,7 +61,10 @@ class SyncRotomRadarPacket(val config: RotomRadarConfig) : CobblemonSmartphoneNe
                     scanDisplayMode = scanDisplayMode,
                     hudTracker = hudTracker,
                     invertCameraDirection = invertCameraDirection,
-                    autoAdjustDirection = autoAdjustDirection
+                    autoAdjustDirection = autoAdjustDirection,
+                    firstPersonBroadcast = firstPersonBroadcast,
+                    autoCloseDialogue = autoCloseDialogue,
+                    autoCloseSeconds = autoCloseSeconds
                 )
             )
         }
@@ -83,5 +93,13 @@ class SyncRotomRadarPacket(val config: RotomRadarConfig) : CobblemonSmartphoneNe
         buffer.writeBoolean(config.hudTracker)
         buffer.writeBoolean(config.invertCameraDirection)
         buffer.writeBoolean(config.autoAdjustDirection)
+        buffer.writeBoolean(config.firstPersonBroadcast)
+        buffer.writeBoolean(config.autoCloseDialogue)
+        buffer.writeVarInt(
+            config.autoCloseSeconds.coerceIn(
+                RotomRadarConfig.MIN_AUTO_CLOSE_SECONDS,
+                RotomRadarConfig.MAX_AUTO_CLOSE_SECONDS
+            )
+        )
     }
 }
