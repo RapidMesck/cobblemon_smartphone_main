@@ -22,8 +22,15 @@ class HdStateStore {
         var lastEditTimeMs: Long = System.currentTimeMillis()
     ) {
         fun clampCursor() {
-            cursor = cursor.coerceIn(0, text.length)
-            selectionAnchor = selectionAnchor?.coerceIn(0, text.length)?.takeIf { it != cursor }
+            cursor = snapBoundary(cursor.coerceIn(0, text.length))
+            selectionAnchor = selectionAnchor?.coerceIn(0, text.length)?.let(::snapBoundary)?.takeIf { it != cursor }
+        }
+
+        private fun snapBoundary(idx: Int): Int {
+            if (idx > 0 && idx < text.length && Character.isLowSurrogate(text[idx])) {
+                return idx - 1
+            }
+            return idx
         }
 
         fun hasSelection(): Boolean = selectionAnchor != null && selectionAnchor != cursor
@@ -41,6 +48,24 @@ class HdStateStore {
 
         fun resetBlink() {
             lastEditTimeMs = System.currentTimeMillis()
+        }
+
+        /**
+         * Inserts [snippet] at the current cursor position (replacing any active selection)
+         * if it fits within [maxLength]. Returns true if inserted.
+         */
+        fun insertText(snippet: String, maxLength: Int): Boolean {
+            if (snippet.isEmpty()) return false
+            clampCursor()
+            val sel = selectionRange()
+            val before = if (sel != null) text.substring(0, sel.first) else text.substring(0, cursor)
+            val after = if (sel != null) text.substring(sel.last + 1) else text.substring(cursor)
+            if (before.length + snippet.length + after.length > maxLength) return false
+            text = before + snippet + after
+            cursor = before.length + snippet.length
+            selectionAnchor = null
+            resetBlink()
+            return true
         }
     }
 

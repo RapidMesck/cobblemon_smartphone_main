@@ -47,6 +47,7 @@ class SocialComposeScreen(
 
     private var pendingRequestId: Long? = null
     private var selectedSlot = -1
+    private var showEmotePicker = false
     private var attachmentMode = if (photoId != null) AttachmentMode.PHOTO else AttachmentMode.POKEMON
     private var showDetails = true
     private var showIvs = true
@@ -109,6 +110,18 @@ class SocialComposeScreen(
 
             // Attachment mode pills
             sb.row(gap = 6f, width = HdSizeSpec.Fill) { ab ->
+                ab.pill(
+                    label = lang("emotes"),
+                    icon = HdIconAtlas.Icon.SMILE,
+                    active = showEmotePicker,
+                    onClick = {
+                        playClickSound()
+                        showEmotePicker = !showEmotePicker
+                    }
+                ) {
+                    width = HdSizeSpec.Weight(1f)
+                }
+
                 ab.pill(
                     label = lang("attach_pokemon"),
                     icon = HdIconAtlas.Icon.SPARKLES,
@@ -188,6 +201,18 @@ class SocialComposeScreen(
                         width = HdSizeSpec.Weight(1f)
                     }
                 }
+            }
+
+            if (showEmotePicker) {
+                SocialComponents.buildEmotePicker(
+                    parent = sb,
+                    stateStore = stateStore,
+                    pickerId = "compose",
+                    onSelect = { emote ->
+                        playClickSound()
+                        SocialComponents.insertEmoteIntoInput(stateStore, "compose_body", emote, maxLength)
+                    }
+                )
             }
 
             // Attachment section

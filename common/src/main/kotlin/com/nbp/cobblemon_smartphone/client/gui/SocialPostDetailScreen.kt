@@ -44,6 +44,7 @@ class SocialPostDetailScreen(
 ) : HdPhoneScreen(color, smartphoneStack, Component.literal("Post Details")) {
 
     private val posableState = FloatingState()
+    private var showEmotePicker = false
 
     override val viewportMode: ViewportMode = ViewportMode.Large
 
@@ -176,6 +177,30 @@ class SocialPostDetailScreen(
             }
         }
 
+        // Collapsible emoji/emote picker above comment input bar
+        if (showEmotePicker) {
+            builder.column(
+                padding = HdPadding.only(left = 7f, right = 7f, top = 3f, bottom = 0f),
+                width = HdSizeSpec.Fill
+            ) { ep ->
+                SocialComponents.buildEmotePicker(
+                    parent = ep,
+                    stateStore = stateStore,
+                    pickerId = "comment_${post.id}",
+                    onSelect = { emote ->
+                        playClickSound()
+                        SocialComponents.insertEmoteIntoInput(
+                            stateStore,
+                            "comment_input_${post.id}",
+                            emote,
+                            CobblemonSmartphone.config.social.maxCommentLength
+                        )
+                    },
+                    maxHeightDp = 96f
+                )
+            }
+        }
+
         // Floating comment input bar at bottom
         builder.column(
             padding = HdPadding.only(left = 7f, right = 7f, top = 3f, bottom = 7f),
@@ -197,6 +222,19 @@ class SocialPostDetailScreen(
                 )
             ) { ib ->
                 val maxLen = CobblemonSmartphone.config.social.maxCommentLength
+                ib.button(
+                    icon = HdIconAtlas.Icon.SMILE,
+                    variant = if (showEmotePicker) ButtonNode.Variant.PRIMARY else ButtonNode.Variant.SURFACE,
+                    radius = 8f
+                ) {
+                    padding = HdPadding.all(5f)
+                    iconSizeDp = 11.5f
+                    tooltip = lang("emotes")
+                    onClick = {
+                        playClickSound()
+                        showEmotePicker = !showEmotePicker
+                    }
+                }
                 ib.textInput(
                     inputId = "comment_input_${post.id}",
                     placeholder = lang("comment_placeholder"),
@@ -274,7 +312,7 @@ class SocialPostDetailScreen(
                     }
                 }
             }
-            cb.text(comment.text, size = 9.2f, color = HdColorSpec.Token("text_dark"), wrap = true) {
+            cb.text(comment.text, size = 9.2f, color = HdColorSpec.Token("text_dark"), wrap = true, socialMarkup = true) {
                 width = HdSizeSpec.Fill
             }
         }

@@ -1,5 +1,7 @@
 package com.nbp.cobblemon_smartphone.client.ui.hd
 
+import com.nbp.cobblemon_smartphone.client.social.SocialEmote
+import com.nbp.cobblemon_smartphone.client.social.SocialEmoteRegistry
 import net.minecraft.server.packs.resources.ResourceManager
 import java.awt.Font
 import java.awt.FontFormatException
@@ -36,9 +38,10 @@ object HdTextLayout {
 
     data class StyledSpan(
         val text: String,
-        val kind: Kind = Kind.PLAIN
+        val kind: Kind = Kind.PLAIN,
+        val emote: SocialEmote? = null
     ) {
-        enum class Kind { PLAIN, MENTION, HASHTAG }
+        enum class Kind { PLAIN, MENTION, HASHTAG, EMOTE }
     }
 
     data class WrappedLine(
@@ -125,6 +128,16 @@ object HdTextLayout {
         resources.forEach { (loc, res) ->
             val fileName = loc.path.substringAfterLast('/')
             val stem = fileName.substringBeforeLast('.')
+            if (loc.namespace == "cobblemon_smartphone" && stem.equals("emoji", ignoreCase = true)) {
+                runCatching {
+                    res.open().use { stream ->
+                        if (HdColorEmojiFont.loadFromBytes(stream.readBytes())) {
+                            runCatching { HdFontAtlas.clear() }
+                        }
+                    }
+                }
+                return@forEach
+            }
             val isBold = stem.endsWith("_bold") || stem.endsWith("-bold")
             val baseName = stem.removeSuffix("_bold").removeSuffix("-bold")
             val fontId = if (loc.namespace == "cobblemon_smartphone" && baseName == "default") {
@@ -231,12 +244,26 @@ object HdTextLayout {
         return ceil((m.ascent + m.descent + m.leading).toDouble()).toFloat() / viewportScale.coerceAtLeast(0.01f)
     }
 
+    fun containsColorEmoji(text: String): Boolean {
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            if (HdColorEmojiFont.hasColorEmoji(cp)) return true
+            i += Character.charCount(cp)
+        }
+        return false
+    }
+
     fun glyphAdvancePx(
         codePoint: Int,
         weight: Weight,
         pixelSize: Int,
         fontId: String = DEFAULT_FONT_ID
     ): Float {
+        if (HdColorEmojiFont.isVariationSelector(codePoint)) return 0f
+        if (HdColorEmojiFont.hasColorEmoji(codePoint)) {
+            return HdColorEmojiFont.emojiAdvancePx(pixelSize)
+        }
         val font = fontForCodePoint(codePoint, weight, pixelSize, fontId)
         val str = String(Character.toChars(codePoint))
         val gv = font.createGlyphVector(fontRenderContext, str)
@@ -271,10 +298,36 @@ object HdTextLayout {
         if (activeStyle == HdUiStyle.PIXEL) {
             val dpScale = pixelFontDpScale(fontSizeDp, viewportScale)
             val mcFont = runCatching { net.minecraft.client.Minecraft.getInstance()?.font }.getOrNull()
-            if (mcFont != null) {
-                return mcFont.width(text) * dpScale
+            if (!containsColorEmoji(text)) {
+                return if (mcFont != null) mcFont.width(text) * dpScale else text.length * 6f * dpScale
             }
-            return text.length * 6f * dpScale
+            val emojiPx = resolvePixelSize(fontSizeDp, viewportScale)
+            val emojiDp = HdColorEmojiFont.emojiAdvancePx(emojiPx) / viewportScale.coerceAtLeast(0.01f)
+            var total = 0f
+            val run = StringBuilder()
+            var i = 0
+            while (i < text.length) {
+                val cp = text.codePointAt(i)
+                val cc = Character.charCount(cp)
+                if (HdColorEmojiFont.isVariationSelector(cp)) {
+                    i += cc
+                    continue
+                }
+                if (HdColorEmojiFont.hasColorEmoji(cp)) {
+                    if (run.isNotEmpty()) {
+                        total += if (mcFont != null) mcFont.width(run.toString()) * dpScale else run.length * 6f * dpScale
+                        run.clear()
+                    }
+                    total += emojiDp
+                } else {
+                    run.appendCodePoint(cp)
+                }
+                i += cc
+            }
+            if (run.isNotEmpty()) {
+                total += if (mcFont != null) mcFont.width(run.toString()) * dpScale else run.length * 6f * dpScale
+            }
+            return total
         }
         val px = resolvePixelSize(fontSizeDp, viewportScale)
         return measureWidthPx(text, weight, px, fontId) / viewportScale.coerceAtLeast(0.01f)
@@ -296,7 +349,7 @@ object HdTextLayout {
             val targetW = (maxWidthDp - ellW).coerceAtLeast(0f)
             var end = text.length
             while (end > 0 && measureWidthDp(text.substring(0, end), fontSizeDp, weight, viewportScale, fontId) > targetW) {
-                end--
+                end -= Character.charCount(text.codePointBefore(end))
             }
             return if (end <= 0) ellipsis else text.substring(0, end) + ellipsis
         }
@@ -321,27 +374,173 @@ object HdTextLayout {
         return sb.toString().trimEnd() + ellipsis
     }
 
+    fun emoteDrawSizeDp(fontSizeDp: Float, emoteScale: Float = 1f): Float =
+        (fontSizeDp * 1.22f * emoteScale.coerceIn(0.75f, 1.5f)).coerceAtLeast(8f)
+
+    fun emoteAdvanceDp(fontSizeDp: Float, emoteScale: Float = 1f): Float =
+        emoteDrawSizeDp(fontSizeDp, emoteScale) + 1.2f
+
     fun parseSocialSpans(text: String): List<StyledSpan> {
         if (text.isEmpty()) return emptyList()
-        if (!text.contains('@') && !text.contains('#')) {
-            return listOf(StyledSpan(text, StyledSpan.Kind.PLAIN))
-        }
-        val out = mutableListOf<StyledSpan>()
-        var lastIdx = 0
-        TOKEN_REGEX.findAll(text).forEach { match ->
-            val start = match.range.first
-            if (start > lastIdx) {
-                out.add(StyledSpan(text.substring(lastIdx, start), StyledSpan.Kind.PLAIN))
+        val hasMentionOrTag = text.contains('@') || text.contains('#')
+        val baseSpans = if (!hasMentionOrTag) {
+            listOf(StyledSpan(text, StyledSpan.Kind.PLAIN))
+        } else {
+            val out = mutableListOf<StyledSpan>()
+            var lastIdx = 0
+            TOKEN_REGEX.findAll(text).forEach { match ->
+                val start = match.range.first
+                if (start > lastIdx) {
+                    out.add(StyledSpan(text.substring(lastIdx, start), StyledSpan.Kind.PLAIN))
+                }
+                val prefix = match.groupValues[1]
+                val kind = if (prefix == "@") StyledSpan.Kind.MENTION else StyledSpan.Kind.HASHTAG
+                out.add(StyledSpan(match.value, kind))
+                lastIdx = match.range.last + 1
             }
-            val prefix = match.groupValues[1]
-            val kind = if (prefix == "@") StyledSpan.Kind.MENTION else StyledSpan.Kind.HASHTAG
-            out.add(StyledSpan(match.value, kind))
-            lastIdx = match.range.last + 1
+            if (lastIdx < text.length) {
+                out.add(StyledSpan(text.substring(lastIdx), StyledSpan.Kind.PLAIN))
+            }
+            out
         }
-        if (lastIdx < text.length) {
-            out.add(StyledSpan(text.substring(lastIdx), StyledSpan.Kind.PLAIN))
+
+        val checkColon = text.contains(':')
+        val checkUnicode = SocialEmoteRegistry.hasUnicodeMappings()
+        if (!checkColon && !checkUnicode) return baseSpans
+
+        val resolved = mutableListOf<StyledSpan>()
+        for (span in baseSpans) {
+            if (span.kind != StyledSpan.Kind.PLAIN) {
+                resolved.add(span)
+                continue
+            }
+            splitEmotesFromPlain(span.text, checkColon, checkUnicode, resolved)
         }
-        return out
+        return resolved
+    }
+
+    private fun isShortcodeChar(c: Char): Boolean =
+        (c in 'a'..'z') || (c in 'A'..'Z') || (c in '0'..'9') || c == '_' || c == '+' || c == '-'
+
+    private fun splitEmotesFromPlain(
+        raw: String,
+        checkColon: Boolean,
+        checkUnicode: Boolean,
+        out: MutableList<StyledSpan>
+    ) {
+        var i = 0
+        var plainStart = 0
+
+        fun flushPlain(end: Int) {
+            if (end > plainStart) {
+                out.add(StyledSpan(raw.substring(plainStart, end), StyledSpan.Kind.PLAIN))
+            }
+        }
+
+        while (i < raw.length) {
+            if (checkColon && raw[i] == ':') {
+                var j = i + 1
+                while (j < raw.length && j - i <= 33 && isShortcodeChar(raw[j])) {
+                    j++
+                }
+                if (j > i + 1 && j < raw.length && raw[j] == ':') {
+                    val key = raw.substring(i + 1, j)
+                    val emote = SocialEmoteRegistry.resolveShortcode(key)
+                    if (emote != null) {
+                        flushPlain(i)
+                        if (emote.isImageEmote) {
+                            out.add(StyledSpan(raw.substring(i, j + 1), StyledSpan.Kind.EMOTE, emote))
+                        } else if (emote.glyph != null) {
+                            out.add(StyledSpan(emote.glyph, StyledSpan.Kind.PLAIN))
+                        }
+                        i = j + 1
+                        plainStart = i
+                        continue
+                    }
+                }
+            }
+            if (checkUnicode) {
+                val match = SocialEmoteRegistry.matchUnicodeAt(raw, i)
+                if (match != null) {
+                    val (emote, len) = match
+                    flushPlain(i)
+                    out.add(StyledSpan(raw.substring(i, i + len), StyledSpan.Kind.EMOTE, emote))
+                    i += len
+                    plainStart = i
+                    continue
+                }
+            }
+            i++
+        }
+        flushPlain(raw.length)
+    }
+
+    fun measureSpansWidthDp(
+        spans: List<StyledSpan>,
+        fontSizeDp: Float,
+        baseWeight: Weight,
+        viewportScale: Float,
+        fontId: String = DEFAULT_FONT_ID
+    ): Float {
+        var total = 0f
+        for (span in spans) {
+            total += when (span.kind) {
+                StyledSpan.Kind.EMOTE -> emoteAdvanceDp(fontSizeDp, span.emote?.scale ?: 1f)
+                StyledSpan.Kind.PLAIN -> measureWidthDp(span.text, fontSizeDp, baseWeight, viewportScale, fontId)
+                StyledSpan.Kind.MENTION, StyledSpan.Kind.HASHTAG ->
+                    measureWidthDp(span.text, fontSizeDp, Weight.BOLD, viewportScale, fontId)
+            }
+        }
+        return total
+    }
+
+    fun truncateSocialSpansDp(
+        spans: List<StyledSpan>,
+        maxWidthDp: Float,
+        fontSizeDp: Float,
+        baseWeight: Weight,
+        viewportScale: Float,
+        ellipsis: String = "…",
+        fontId: String = DEFAULT_FONT_ID
+    ): WrappedLine {
+        if (spans.isEmpty() || maxWidthDp <= 0f) return WrappedLine(emptyList(), 0f)
+        val fullW = measureSpansWidthDp(spans, fontSizeDp, baseWeight, viewportScale, fontId)
+        if (fullW <= maxWidthDp + 0.75f) return WrappedLine(spans, fullW)
+
+        val ellW = measureWidthDp(ellipsis, fontSizeDp, baseWeight, viewportScale, fontId)
+        val budget = (maxWidthDp - ellW).coerceAtLeast(0f)
+        val out = mutableListOf<StyledSpan>()
+        var acc = 0f
+
+        for (span in spans) {
+            if (span.kind == StyledSpan.Kind.EMOTE) {
+                val ew = emoteAdvanceDp(fontSizeDp, span.emote?.scale ?: 1f)
+                if (acc + ew > budget) break
+                out.add(span)
+                acc += ew
+            } else {
+                val w = if (span.kind == StyledSpan.Kind.PLAIN) baseWeight else Weight.BOLD
+                val sw = measureWidthDp(span.text, fontSizeDp, w, viewportScale, fontId)
+                if (acc + sw <= budget) {
+                    out.add(span)
+                    acc += sw
+                } else {
+                    val remaining = (budget - acc).coerceAtLeast(0f)
+                    if (remaining > 0f) {
+                        val truncated = truncateDp(span.text, remaining + ellW, fontSizeDp, w, viewportScale, ellipsis, fontId)
+                        if (truncated.isNotEmpty()) {
+                            out.add(StyledSpan(truncated, span.kind))
+                            acc += measureWidthDp(truncated, fontSizeDp, w, viewportScale, fontId)
+                            return WrappedLine(out, acc)
+                        }
+                    }
+                    break
+                }
+            }
+        }
+        out.add(StyledSpan(ellipsis, StyledSpan.Kind.PLAIN))
+        acc += ellW
+        return WrappedLine(out, acc)
     }
 
     fun wrapPlainText(
@@ -399,9 +598,18 @@ object HdTextLayout {
             if (isPixel) measureWidthDp(String(Character.toChars(cp)), fontSizeDp, weight, viewportScale, fontId) * viewportScale
             else glyphAdvancePx(cp, weight, px, fontId)
 
-        data class Token(val text: String, val kind: StyledSpan.Kind, val isNewline: Boolean = false)
+        data class Token(
+            val text: String,
+            val kind: StyledSpan.Kind,
+            val isNewline: Boolean = false,
+            val emote: SocialEmote? = null
+        )
         val tokens = mutableListOf<Token>()
         for (span in spans) {
+            if (span.kind == StyledSpan.Kind.EMOTE) {
+                tokens.add(Token(span.text, StyledSpan.Kind.EMOTE, false, span.emote))
+                continue
+            }
             val raw = span.text
             var pos = 0
             while (pos < raw.length) {
@@ -434,7 +642,7 @@ object HdTextLayout {
         fun flushLine() {
             val merged = mutableListOf<StyledSpan>()
             for (s in currentSpans) {
-                if (merged.isNotEmpty() && merged.last().kind == s.kind) {
+                if (merged.isNotEmpty() && merged.last().kind == s.kind && s.kind != StyledSpan.Kind.EMOTE) {
                     val prev = merged.removeAt(merged.lastIndex)
                     merged.add(StyledSpan(prev.text + s.text, s.kind))
                 } else {
@@ -449,6 +657,15 @@ object HdTextLayout {
         for (tok in tokens) {
             if (tok.isNewline) {
                 flushLine()
+                continue
+            }
+            if (tok.kind == StyledSpan.Kind.EMOTE) {
+                val tokW = emoteAdvanceDp(fontSizeDp, tok.emote?.scale ?: 1f) * viewportScale
+                if (currentSpans.isNotEmpty() && currentWidthPx + tokW > maxPx) {
+                    flushLine()
+                }
+                currentSpans.add(StyledSpan(tok.text, StyledSpan.Kind.EMOTE, tok.emote))
+                currentWidthPx += tokW
                 continue
             }
             val weight = if (tok.kind == StyledSpan.Kind.PLAIN) baseWeight else Weight.BOLD

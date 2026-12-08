@@ -78,7 +78,10 @@ abstract class HdPhoneScreen(
     override fun init() {
         SmartphoneHelper.contextSmartphone = smartphoneStack
         SmartphoneHelper.contextColor = color
-        minecraft?.resourceManager?.let { HdTextLayout.ensureResourcesLoaded(it) }
+        minecraft?.resourceManager?.let {
+            HdTextLayout.ensureResourcesLoaded(it)
+            com.nbp.cobblemon_smartphone.client.social.SocialEmoteRegistry.ensureLoaded(it)
+        }
     }
 
     override fun removed() {

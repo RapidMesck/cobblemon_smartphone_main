@@ -16,6 +16,7 @@ import kotlin.math.ceil
 object HdFontAtlas {
 
     private const val MAX_CACHED_PAGES = 12
+    private const val MAX_COLOR_EMOJI_PAGES = 8
     private const val GLYPH_PAD = 2
 
     data class GlyphEntry(
@@ -185,6 +186,101 @@ object HdFontAtlas {
         }
     }
 
+    class ColorEmojiPage(val pixelSize: Int) {
+        val atlasSize: Int = if (pixelSize > 16) 2048 else 1024
+        val texture = DynamicTexture(atlasSize, atlasSize, false)
+        val glyphs = HashMap<Int, GlyphEntry>()
+
+        private var cursorX = GLYPH_PAD
+        private var cursorY = GLYPH_PAD
+        private var rowHeight = 0
+        private var dirty = false
+
+        init {
+            texture.pixels?.let { pixels ->
+                for (py in 0 until atlasSize) {
+                    for (px in 0 until atlasSize) {
+                        pixels.setPixelRGBA(px, py, 0)
+                    }
+                }
+            }
+            texture.setFilter(true, false)
+            texture.bind()
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE)
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE)
+        }
+
+        fun getOrBake(codePoint: Int): GlyphEntry? {
+            glyphs[codePoint]?.let { return it }
+            HdBatch.flush()
+            val entry = bakeEmoji(codePoint) ?: return null
+            uploadIfDirty()
+            return entry
+        }
+
+        private fun bakeEmoji(codePoint: Int): GlyphEntry? {
+            val raster = HdColorEmojiFont.rasterize(codePoint, pixelSize) ?: return null
+            val img = raster.image
+            val cellW = img.width
+            val cellH = img.height
+            if (cellW <= 0 || cellH <= 0) return null
+
+            if (cursorX + cellW + GLYPH_PAD > atlasSize) {
+                cursorX = GLYPH_PAD
+                cursorY += rowHeight + GLYPH_PAD
+                rowHeight = 0
+            }
+            if (cursorY + cellH + GLYPH_PAD > atlasSize) {
+                return null
+            }
+
+            val pixels: NativeImage = texture.pixels ?: return null
+            for (py in 0 until cellH) {
+                for (px in 0 until cellW) {
+                    val argb = img.getRGB(px, py)
+                    val a = (argb ushr 24) and 0xFF
+                    val r = (argb ushr 16) and 0xFF
+                    val g = (argb ushr 8) and 0xFF
+                    val b = argb and 0xFF
+                    // NativeImage expects ABGR (little-endian GL_RGBA)
+                    val abgr = (a shl 24) or (b shl 16) or (g shl 8) or r
+                    pixels.setPixelRGBA(cursorX + px, cursorY + py, abgr)
+                }
+            }
+
+            val entry = GlyphEntry(
+                u0 = cursorX.toFloat() / atlasSize,
+                v0 = cursorY.toFloat() / atlasSize,
+                u1 = (cursorX + cellW).toFloat() / atlasSize,
+                v1 = (cursorY + cellH).toFloat() / atlasSize,
+                drawOffsetX = raster.drawOffsetX,
+                drawOffsetY = raster.drawOffsetY,
+                widthPx = cellW,
+                heightPx = cellH,
+                advancePx = raster.advancePx
+            )
+            glyphs[codePoint] = entry
+            cursorX += cellW + GLYPH_PAD
+            if (cellH > rowHeight) rowHeight = cellH
+            dirty = true
+            return entry
+        }
+
+        private fun uploadIfDirty() {
+            if (!dirty) return
+            texture.upload()
+            texture.setFilter(true, false)
+            texture.bind()
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE)
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE)
+            dirty = false
+        }
+
+        fun close() {
+            texture.close()
+        }
+    }
+
     private val pages = object : LinkedHashMap<PageKey, FontPage>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PageKey, FontPage>): Boolean {
             if (size > MAX_CACHED_PAGES) {
@@ -193,6 +289,47 @@ object HdFontAtlas {
             }
             return false
         }
+    }
+
+    private val colorEmojiPages = object : LinkedHashMap<Int, ColorEmojiPage>(12, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ColorEmojiPage>): Boolean {
+            if (size > MAX_COLOR_EMOJI_PAGES) {
+                eldest.value.close()
+                return true
+            }
+            return false
+        }
+    }
+
+    fun getColorEmojiPage(pixelSize: Int): ColorEmojiPage {
+        val clampedPx = pixelSize.coerceIn(8, 128)
+        return colorEmojiPages.getOrPut(clampedPx) { ColorEmojiPage(clampedPx) }
+    }
+
+    fun drawColorEmoji(
+        codePoint: Int,
+        physX: Float,
+        baselineY: Float,
+        pixelSize: Int,
+        alpha: Int = 0xFF
+    ): Float {
+        val page = getColorEmojiPage(pixelSize)
+        val glyph = page.getOrBake(codePoint) ?: return HdColorEmojiFont.emojiAdvancePx(pixelSize)
+        val tint = ((alpha and 0xFF) shl 24) or 0x00FFFFFF
+        HdBatch.pushQuad(
+            x = physX + glyph.drawOffsetX,
+            y = baselineY + glyph.drawOffsetY,
+            w = glyph.widthPx.toFloat(),
+            h = glyph.heightPx.toFloat(),
+            u0 = glyph.u0,
+            v0 = glyph.v0,
+            u1 = glyph.u1,
+            v1 = glyph.v1,
+            mode = HdBatch.MODE_TEXTURED_ROUNDED,
+            colorTop = tint,
+            textureId = page.texture.id
+        )
+        return glyph.advancePx
     }
 
     fun getPage(
@@ -221,9 +358,24 @@ object HdFontAtlas {
         var penX = physX
         val baselineY = physY + page.lineAscentPx
 
+        val alpha = (colorArgb ushr 24) and 0xFF
         var i = 0
         while (i < text.length) {
             val cp = text.codePointAt(i)
+            val charCount = Character.charCount(cp)
+            if (HdColorEmojiFont.isVariationSelector(cp)) {
+                i += charCount
+                continue
+            }
+            if (HdColorEmojiFont.hasColorEmoji(cp)) {
+                penX += drawColorEmoji(cp, penX, baselineY, pixelSize, alpha)
+                i += charCount
+                // Consume optional variation selector immediately following the emoji
+                if (i < text.length && HdColorEmojiFont.isVariationSelector(text.codePointAt(i))) {
+                    i += Character.charCount(text.codePointAt(i))
+                }
+                continue
+            }
             val glyph = page.getOrBake(cp)
             if (glyph.widthPx > 0 && glyph.heightPx > 0) {
                 HdBatch.pushQuad(
@@ -241,7 +393,7 @@ object HdFontAtlas {
                 )
             }
             penX += glyph.advancePx
-            i += Character.charCount(cp)
+            i += charCount
         }
         return penX - physX
     }
@@ -249,5 +401,7 @@ object HdFontAtlas {
     fun clear() {
         pages.values.forEach { it.close() }
         pages.clear()
+        colorEmojiPages.values.forEach { it.close() }
+        colorEmojiPages.clear()
     }
 }

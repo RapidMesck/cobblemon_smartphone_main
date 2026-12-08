@@ -337,7 +337,7 @@ class TextInputNode(
         if (shift && st.selectionAnchor == null) st.selectionAnchor = st.cursor
         val curOffset = st.cursor - lines[curLine].startIdx
         val target = lines[nextLine]
-        st.cursor = (target.startIdx + curOffset.coerceAtMost(target.text.length)).coerceIn(0, st.text.length)
+        st.cursor = snapToCodePointBoundary(st.text, (target.startIdx + curOffset.coerceAtMost(target.text.length)).coerceIn(0, st.text.length))
         if (!shift) st.selectionAnchor = null
         st.resetBlink()
     }
@@ -358,6 +358,36 @@ class TextInputNode(
         private const val KEY_C = 67
         private const val KEY_V = 86
         private const val KEY_X = 88
+
+        fun snapToCodePointBoundary(text: String, index: Int): Int {
+            val clamped = index.coerceIn(0, text.length)
+            if (clamped > 0 && clamped < text.length && Character.isLowSurrogate(text[clamped])) {
+                return clamped - 1
+            }
+            return clamped
+        }
+
+        fun prevCodePointStart(text: String, index: Int): Int {
+            var pos = snapToCodePointBoundary(text, index)
+            if (pos <= 0) return 0
+            // Skip trailing variation selector (e.g. U+FE0F in ❤️) so the whole emoji deletes/moves as one unit
+            val prevCp = text.codePointBefore(pos)
+            pos -= Character.charCount(prevCp)
+            if (HdColorEmojiFont.isVariationSelector(prevCp) && pos > 0) {
+                pos -= Character.charCount(text.codePointBefore(pos))
+            }
+            return pos.coerceAtLeast(0)
+        }
+
+        fun nextCodePointEnd(text: String, index: Int): Int {
+            var pos = snapToCodePointBoundary(text, index)
+            if (pos >= text.length) return text.length
+            pos += Character.charCount(text.codePointAt(pos))
+            if (pos < text.length && HdColorEmojiFont.isVariationSelector(text.codePointAt(pos))) {
+                pos += Character.charCount(text.codePointAt(pos))
+            }
+            return pos.coerceAtMost(text.length)
+        }
 
         fun wrapWithIndices(
             text: String,
@@ -382,7 +412,8 @@ class TextInputNode(
                     continue
                 }
                 if (ch == ' ') lastSpace = i
-                val w = HdTextLayout.measureWidthDp(text.substring(lineStart, i + 1), fontSizeDp, HdTextLayout.Weight.REGULAR, viewportScale, fontId)
+                val nextI = nextCodePointEnd(text, i)
+                val w = HdTextLayout.measureWidthDp(text.substring(lineStart, nextI), fontSizeDp, HdTextLayout.Weight.REGULAR, viewportScale, fontId)
                 if (w > safeW && i > lineStart) {
                     if (lastSpace > lineStart) {
                         out.add(WrappedSpanLine(lineStart, lastSpace + 1, text.substring(lineStart, lastSpace)))
@@ -396,7 +427,7 @@ class TextInputNode(
                         continue
                     }
                 }
-                i++
+                i = nextI
             }
             out.add(WrappedSpanLine(lineStart, text.length, text.substring(lineStart)))
             return out
@@ -419,11 +450,14 @@ class TextInputNode(
         ): Int {
             if (text.isEmpty() || targetDpX <= 0f) return 0
             var prevW = 0f
-            for (i in 1..text.length) {
-                val w = HdTextLayout.measureWidthDp(text.substring(0, i), fontSizeDp, HdTextLayout.Weight.REGULAR, viewportScale, fontId)
+            var prevIdx = 0
+            while (prevIdx < text.length) {
+                val nextIdx = nextCodePointEnd(text, prevIdx)
+                val w = HdTextLayout.measureWidthDp(text.substring(0, nextIdx), fontSizeDp, HdTextLayout.Weight.REGULAR, viewportScale, fontId)
                 val mid = (prevW + w) * 0.5f
-                if (targetDpX < mid) return i - 1
+                if (targetDpX < mid) return prevIdx
                 prevW = w
+                prevIdx = nextIdx
             }
             return text.length
         }
@@ -448,7 +482,12 @@ class TextInputNode(
             deleteSelection(st)
             val available = (maxLength - st.text.length).coerceAtLeast(0)
             if (available == 0 || inserted.isEmpty()) return
-            val clipped = if (inserted.length > available) inserted.substring(0, available) else inserted
+            var clipEnd = if (inserted.length > available) available else inserted.length
+            if (clipEnd > 0 && clipEnd < inserted.length && Character.isLowSurrogate(inserted[clipEnd])) {
+                clipEnd--
+            }
+            if (clipEnd <= 0) return
+            val clipped = inserted.substring(0, clipEnd)
             st.text = st.text.substring(0, st.cursor) + clipped + st.text.substring(st.cursor)
             st.cursor += clipped.length
             st.resetBlink()
@@ -458,7 +497,7 @@ class TextInputNode(
             st.clampCursor()
             if (deleteSelection(st)) return true
             if (st.cursor <= 0) return false
-            val target = if (wholeWord) prevWordBoundary(st.text, st.cursor) else st.cursor - 1
+            val target = if (wholeWord) prevWordBoundary(st.text, st.cursor) else prevCodePointStart(st.text, st.cursor)
             st.text = st.text.removeRange(target, st.cursor)
             st.cursor = target
             st.resetBlink()
@@ -469,7 +508,7 @@ class TextInputNode(
             st.clampCursor()
             if (deleteSelection(st)) return true
             if (st.cursor >= st.text.length) return false
-            val target = if (wholeWord) nextWordBoundary(st.text, st.cursor) else st.cursor + 1
+            val target = if (wholeWord) nextWordBoundary(st.text, st.cursor) else nextCodePointEnd(st.text, st.cursor)
             st.text = st.text.removeRange(st.cursor, target)
             st.resetBlink()
             return true
@@ -489,7 +528,9 @@ class TextInputNode(
             st.cursor = when {
                 dir < 0 && wholeWord -> prevWordBoundary(st.text, st.cursor)
                 dir > 0 && wholeWord -> nextWordBoundary(st.text, st.cursor)
-                else -> (st.cursor + dir).coerceIn(0, st.text.length)
+                dir < 0 -> prevCodePointStart(st.text, st.cursor)
+                dir > 0 -> nextCodePointEnd(st.text, st.cursor)
+                else -> st.cursor
             }
             if (!shift) st.selectionAnchor = null
             st.clampCursor()

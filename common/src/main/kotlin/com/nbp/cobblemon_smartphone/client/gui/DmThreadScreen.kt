@@ -58,6 +58,7 @@ class DmThreadScreen(
 
     private var lastSendTime = 0L
     private var pendingRequestId: Long? = null
+    private var showEmotePicker = false
     private var callNoticeUntil = 0L
     private val pokemonModelState = FloatingState()
 
@@ -226,6 +227,30 @@ class DmThreadScreen(
             anchorBottom = true
         }
 
+        // Collapsible emoji/emote picker above input bar
+        if (showEmotePicker) {
+            builder.column(
+                padding = HdPadding.only(left = 7f, right = 7f, top = 3f, bottom = 0f),
+                width = HdSizeSpec.Fill
+            ) { ep ->
+                SocialComponents.buildEmotePicker(
+                    parent = ep,
+                    stateStore = stateStore,
+                    pickerId = "dm_$otherUuid",
+                    onSelect = { emote ->
+                        playClickSound()
+                        SocialComponents.insertEmoteIntoInput(
+                            stateStore,
+                            "dm_input_$otherUuid",
+                            emote,
+                            SocialClientSession.capabilities.maxMessageLength
+                        )
+                    },
+                    maxHeightDp = 96f
+                )
+            }
+        }
+
         // Floating input bar
         builder.column(
             padding = HdPadding.only(left = 7f, right = 7f, top = 3f, bottom = 7f),
@@ -256,6 +281,19 @@ class DmThreadScreen(
                         Minecraft.getInstance().setScreen(
                             SocialComposeScreen(color, smartphoneStack, currentText, dmTargetUuid = otherUuid, dmTargetName = otherName)
                         )
+                    }
+                }
+                ib.button(
+                    icon = HdIconAtlas.Icon.SMILE,
+                    variant = if (showEmotePicker) ButtonNode.Variant.PRIMARY else ButtonNode.Variant.SURFACE,
+                    radius = 8f
+                ) {
+                    padding = HdPadding.all(5f)
+                    iconSizeDp = 11.5f
+                    tooltip = lang("emotes")
+                    onClick = {
+                        playClickSound()
+                        showEmotePicker = !showEmotePicker
                     }
                 }
                 ib.textInput(
@@ -386,7 +424,7 @@ class DmThreadScreen(
             ) { bb ->
                 maxWidth = 248f
                 if (message.text.isNotBlank()) {
-                    bb.text(message.text, size = 9.4f, color = textCol, wrap = true) {
+                    bb.text(message.text, size = 9.4f, color = textCol, wrap = true, socialMarkup = true) {
                         maxWidth = 230f
                     }
                 }

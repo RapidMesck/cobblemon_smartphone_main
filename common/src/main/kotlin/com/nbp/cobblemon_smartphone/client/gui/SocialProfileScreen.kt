@@ -261,7 +261,8 @@ class SocialProfileScreen(
                             profile.status.ifBlank { lang("trainer_role") },
                             size = 8.4f,
                             weight = HdTextLayout.Weight.MEDIUM,
-                            color = HdColorSpec.Token("primary")
+                            color = HdColorSpec.Token("primary"),
+                            socialMarkup = true
                         )
                     }
 
@@ -295,7 +296,8 @@ class SocialProfileScreen(
                     text = profile.bio.ifBlank { lang("no_bio") },
                     size = 9.0f,
                     color = if (profile.bio.isBlank()) HdColorSpec.Token("text_dark_muted") else HdColorSpec.Token("text_dark"),
-                    wrap = true
+                    wrap = true,
+                    socialMarkup = true
                 ) {
                     width = HdSizeSpec.Fill
                 }

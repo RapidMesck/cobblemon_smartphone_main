@@ -306,17 +306,64 @@ class HdCanvas(
             val font = Minecraft.getInstance().font
             val dpScale = HdTextLayout.pixelFontDpScale(sizeDp, viewport.scale)
             val mcScale = viewport.toMcGuiScale(dpScale)
-            HdBatch.flush()
-            val pose = gg.pose()
-            pose.pushPose()
-            val snappedX = kotlin.math.floor(viewport.toPhysX(x).toDouble()).toFloat() / viewport.guiScale.toFloat()
-            val snappedY = kotlin.math.floor(viewport.toPhysY(y + sizeDp * 0.08f).toDouble()).toFloat() / viewport.guiScale.toFloat()
-            pose.translate(snappedX, snappedY, 0f)
-            pose.scale(mcScale, mcScale, 1f)
-            gg.drawString(font, text, 0, 0, color, false)
-            pose.popPose()
-            gg.flush()
-            return font.width(text) * dpScale
+            if (!HdTextLayout.containsColorEmoji(text)) {
+                HdBatch.flush()
+                val pose = gg.pose()
+                pose.pushPose()
+                val snappedX = kotlin.math.floor(viewport.toPhysX(x).toDouble()).toFloat() / viewport.guiScale.toFloat()
+                val snappedY = kotlin.math.floor(viewport.toPhysY(y + sizeDp * 0.08f).toDouble()).toFloat() / viewport.guiScale.toFloat()
+                pose.translate(snappedX, snappedY, 0f)
+                pose.scale(mcScale, mcScale, 1f)
+                gg.drawString(font, text, 0, 0, color, false)
+                pose.popPose()
+                gg.flush()
+                return font.width(text) * dpScale
+            }
+
+            // Mixed pixel text + full-color Twemoji glyphs
+            val emojiPx = HdTextLayout.resolvePixelSize(sizeDp, viewport.scale)
+            val lineH = HdTextLayout.lineHeightDp(sizeDp, weight, viewport.scale, fontId)
+            val baselinePhysY = viewport.toPhysY(y + lineH * 0.78f)
+            val alpha = (color ushr 24) and 0xFF
+            var penDpX = x
+            val run = StringBuilder()
+
+            fun flushPixelRun() {
+                if (run.isEmpty()) return
+                val segment = run.toString()
+                run.clear()
+                HdBatch.flush()
+                val pose = gg.pose()
+                pose.pushPose()
+                val snappedX = kotlin.math.floor(viewport.toPhysX(penDpX).toDouble()).toFloat() / viewport.guiScale.toFloat()
+                val snappedY = kotlin.math.floor(viewport.toPhysY(y + sizeDp * 0.08f).toDouble()).toFloat() / viewport.guiScale.toFloat()
+                pose.translate(snappedX, snappedY, 0f)
+                pose.scale(mcScale, mcScale, 1f)
+                gg.drawString(font, segment, 0, 0, color, false)
+                pose.popPose()
+                gg.flush()
+                penDpX += font.width(segment) * dpScale
+            }
+
+            var i = 0
+            while (i < text.length) {
+                val cp = text.codePointAt(i)
+                val cc = Character.charCount(cp)
+                if (HdColorEmojiFont.isVariationSelector(cp)) {
+                    i += cc
+                    continue
+                }
+                if (HdColorEmojiFont.hasColorEmoji(cp)) {
+                    flushPixelRun()
+                    val advPx = HdFontAtlas.drawColorEmoji(cp, viewport.toPhysX(penDpX), baselinePhysY, emojiPx, alpha)
+                    penDpX += advPx / viewport.scale.coerceAtLeast(0.01f)
+                } else {
+                    run.appendCodePoint(cp)
+                }
+                i += cc
+            }
+            flushPixelRun()
+            return penDpX - x
         }
         val pxSize = HdTextLayout.resolvePixelSize(sizeDp, viewport.scale)
         val drawnPx = HdFontAtlas.drawText(

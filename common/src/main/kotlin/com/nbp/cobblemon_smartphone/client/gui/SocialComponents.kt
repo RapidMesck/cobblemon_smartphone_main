@@ -4,6 +4,8 @@ import com.cobblemon.mod.common.api.pokemon.PokemonSpecies
 import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
 import com.nbp.cobblemon_smartphone.client.social.SocialDmCache
 import com.nbp.cobblemon_smartphone.client.social.SocialNotificationCache
+import com.nbp.cobblemon_smartphone.client.social.SocialEmote
+import com.nbp.cobblemon_smartphone.client.social.SocialEmoteRegistry
 import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient
 import com.nbp.cobblemon_smartphone.client.ui.hd.ButtonNode
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdAlign
@@ -15,6 +17,7 @@ import com.nbp.cobblemon_smartphone.client.ui.hd.HdColors
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdIconAtlas
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdPadding
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdSizeSpec
+import com.nbp.cobblemon_smartphone.client.ui.hd.HdStateStore
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdTextLayout
 import com.nbp.cobblemon_smartphone.client.ui.hd.TabsNode
 import com.nbp.cobblemon_smartphone.social.PokemonAttachment
@@ -141,7 +144,8 @@ object SocialComponents {
                         nb.text(
                             post.authorStatus.ifBlank { lang("trainer_role") },
                             size = 7.8f,
-                            color = HdColorSpec.Token("text_dark_muted")
+                            color = HdColorSpec.Token("text_dark_muted"),
+                            socialMarkup = true
                         )
                     }
                 }
@@ -553,5 +557,239 @@ object SocialComponents {
 
             pb.text("${poll.totalVotes} ${lang("poll_votes")}", size = 8.2f, color = HdColorSpec.Token("text_dark_muted"))
         }
+    }
+
+    /**
+     * Inserts [emote]'s shortcode into [inputId] at the current cursor position and refocuses the field.
+     */
+    fun insertEmoteIntoInput(
+        stateStore: HdStateStore,
+        inputId: String,
+        emote: SocialEmote,
+        maxLength: Int
+    ): Boolean {
+        val st = stateStore.input(inputId)
+        val ok = st.insertText(emote.insertValue, maxLength)
+        if (ok) {
+            stateStore.focusedId = inputId
+        }
+        return ok
+    }
+
+    /**
+     * Reusable collapsible emoji & custom emote picker panel with category tabs, search bar,
+     * and animated sprite grid.
+     */
+    fun buildEmotePicker(
+        parent: HdBuilder,
+        stateStore: HdStateStore,
+        pickerId: String,
+        onSelect: (SocialEmote) -> Unit,
+        maxHeightDp: Float = 104f,
+        columns: Int = 7
+    ) {
+        val catStateKey = "emote_cat_$pickerId"
+        val searchInputId = "emote_search_$pickerId"
+        val scrollId = "emote_scroll_$pickerId"
+        val categories = listOf(SocialEmoteRegistry.CATEGORY_ALL) + SocialEmoteRegistry.categories()
+        var activeCat = stateStore.getValue(catStateKey, SocialEmoteRegistry.CATEGORY_FACES)
+        if (activeCat !in categories) {
+            activeCat = SocialEmoteRegistry.CATEGORY_ALL
+        }
+        val query = stateStore.getInputText(searchInputId)
+        // When user types a search query, search across ALL categories automatically
+        val emotes = SocialEmoteRegistry.search(
+            query,
+            if (query.isNotBlank()) SocialEmoteRegistry.CATEGORY_ALL else activeCat
+        )
+
+        parent.column(
+            gap = 5f,
+            padding = HdPadding.all(6f),
+            width = HdSizeSpec.Fill,
+            background = HdBackground(
+                color = HdColorSpec.Token("surface"),
+                radius = 10f,
+                borderWidth = 0.85f,
+                borderColor = HdColorSpec.Token("primary_border"),
+                shadowBlur = 5f,
+                shadowOffsetY = 2f,
+                shadowColor = HdColorSpec.Fixed(0x24000000)
+            )
+        ) { card ->
+            // Category icon tabs row (fits all categories cleanly with tooltips)
+            card.row(gap = 2.5f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { catRow ->
+                categories.take(8).forEach { cat ->
+                    val isSelected = cat == activeCat && query.isBlank()
+                    val label = emoteCategoryLabel(cat)
+                    val iconGlyph = emoteCategoryIcon(cat)
+                    catRow.row(
+                        mainAlign = HdAlign.CENTER,
+                        crossAlign = HdAlign.CENTER,
+                        padding = HdPadding.symmetric(horizontal = 3f, vertical = 2.5f),
+                        background = HdBackground(
+                            color = if (isSelected) HdColorSpec.Token("primary") else HdColorSpec.Token("surface_alt"),
+                            radius = 7f,
+                            borderWidth = 0.7f,
+                            borderColor = if (isSelected) HdColorSpec.Token("primary") else HdColorSpec.Token("primary_border")
+                        )
+                    ) { pill ->
+                        this.width = HdSizeSpec.Weight(1f)
+                        this.tooltip = label
+                        this.onClick = {
+                            stateStore.setValue(catStateKey, cat)
+                            stateStore.scroll(scrollId).offset = 0f
+                        }
+                        if (iconGlyph != null) {
+                            pill.text(
+                                text = iconGlyph,
+                                size = 10.5f,
+                                color = if (isSelected) HdColorSpec.Token("text_primary") else HdColorSpec.Token("text_dark"),
+                                align = HdAlign.CENTER
+                            )
+                        } else {
+                            pill.text(
+                                text = label.take(3),
+                                size = 7f,
+                                weight = if (isSelected) HdTextLayout.Weight.BOLD else HdTextLayout.Weight.MEDIUM,
+                                color = if (isSelected) HdColorSpec.Token("text_primary") else HdColorSpec.Token("text_dark"),
+                                align = HdAlign.CENTER
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Quick search bar
+            card.textInput(
+                inputId = searchInputId,
+                placeholder = lang("emote_search_placeholder"),
+                maxLength = 32
+            ) {
+                width = HdSizeSpec.Fill
+                fontSizeDp = 8.4f
+                padding = HdPadding.symmetric(horizontal = 7f, vertical = 3.5f)
+                radius = 7f
+            }
+
+            // Virtualized emote grid inside a fixed-height scroll area (smooth for 1,300+ emojis)
+            val rowH = 22f
+            val rowGap = 3f
+            val rowStep = rowH + rowGap
+            val totalRows = (emotes.size + columns - 1) / columns
+            val scrollOffset = stateStore.scroll(scrollId).offset.coerceAtLeast(0f)
+            val firstRow = ((scrollOffset / rowStep).toInt() - 1).coerceAtLeast(0)
+            val visibleRows = (maxHeightDp / rowStep).toInt() + 3
+            val lastRow = (firstRow + visibleRows).coerceAtMost((totalRows - 1).coerceAtLeast(0))
+
+            card.scroll(
+                scrollId = scrollId,
+                gap = 0f,
+                padding = HdPadding.symmetric(horizontal = 2f, vertical = 2f)
+            ) { sb ->
+                if (emotes.isEmpty()) {
+                    sb.text(
+                        text = lang("emote_none"),
+                        size = 8.4f,
+                        color = HdColorSpec.Token("text_dark_muted"),
+                        align = HdAlign.CENTER
+                    ) {
+                        width = HdSizeSpec.Fill
+                        padding = HdPadding.symmetric(vertical = 18f)
+                    }
+                } else {
+                    val topPad = firstRow * rowStep
+                    if (topPad > 0f) {
+                        sb.spacer(h = topPad)
+                    }
+                    for (rowIdx in firstRow..lastRow) {
+                        val start = rowIdx * columns
+                        val end = (start + columns).coerceAtMost(emotes.size)
+                        sb.row(
+                            gap = 3f,
+                            crossAlign = HdAlign.CENTER,
+                            width = HdSizeSpec.Fill
+                        ) { rowNode ->
+                            this.height = HdSizeSpec.Fixed(rowH)
+                            for (i in start until end) {
+                                val emote = emotes[i]
+                                rowNode.row(
+                                    mainAlign = HdAlign.CENTER,
+                                    crossAlign = HdAlign.CENTER,
+                                    padding = HdPadding.all(2f),
+                                    background = HdBackground(
+                                        color = HdColorSpec.TRANSPARENT,
+                                        radius = 6f
+                                    )
+                                ) { cell ->
+                                    this.width = HdSizeSpec.Weight(1f)
+                                    this.height = HdSizeSpec.Fixed(rowH)
+                                    this.hoverBackground = HdBackground(
+                                        color = HdColorSpec.Token("surface_hover"),
+                                        radius = 6f,
+                                        borderWidth = 0.7f,
+                                        borderColor = HdColorSpec.Token("primary_border")
+                                    )
+                                    this.tooltip = "${emote.label} (${emote.shortcode})"
+                                    this.onClick = { onSelect(emote) }
+                                    val tex = emote.texture
+                                    if (tex != null) {
+                                        val (v0, v1) = emote.currentFrameV()
+                                        cell.image(tex, 16f, 16f, filter = HdCanvas.TextureFilter.LINEAR) {
+                                            this.v0 = v0
+                                            this.v1 = v1
+                                        }
+                                    } else if (emote.glyph != null) {
+                                        cell.text(
+                                            text = emote.glyph,
+                                            size = 13f,
+                                            color = HdColorSpec.Token("text_dark"),
+                                            align = HdAlign.CENTER
+                                        )
+                                    }
+                                }
+                            }
+                            // Pad incomplete final row so cells stay evenly aligned
+                            for (pad in (end - start) until columns) {
+                                rowNode.spacer(weight = 1f)
+                            }
+                        }
+                        if (rowIdx < lastRow) {
+                            sb.spacer(h = rowGap)
+                        }
+                    }
+                    val remainingRows = (totalRows - 1 - lastRow).coerceAtLeast(0)
+                    if (remainingRows > 0) {
+                        sb.spacer(h = remainingRows * rowStep)
+                    }
+                }
+            }.apply {
+                height = HdSizeSpec.Fixed(maxHeightDp)
+            }
+        }
+    }
+
+    private fun emoteCategoryIcon(category: String): String? = when (category) {
+        SocialEmoteRegistry.CATEGORY_ALL -> "🌐"
+        SocialEmoteRegistry.CATEGORY_FACES -> "😀"
+        SocialEmoteRegistry.CATEGORY_FOOD -> "🍎"
+        SocialEmoteRegistry.CATEGORY_NATURE -> "🐾"
+        SocialEmoteRegistry.CATEGORY_ACTIVITIES -> "⚽"
+        SocialEmoteRegistry.CATEGORY_OBJECTS -> "💡"
+        SocialEmoteRegistry.CATEGORY_SYMBOLS -> "❤️"
+        SocialEmoteRegistry.CATEGORY_CUSTOM -> "⭐"
+        else -> null
+    }
+
+    private fun emoteCategoryLabel(category: String): String = when (category) {
+        SocialEmoteRegistry.CATEGORY_ALL -> lang("emote_cat_all")
+        SocialEmoteRegistry.CATEGORY_FACES -> lang("emote_cat_faces")
+        SocialEmoteRegistry.CATEGORY_FOOD -> lang("emote_cat_food")
+        SocialEmoteRegistry.CATEGORY_NATURE -> lang("emote_cat_nature")
+        SocialEmoteRegistry.CATEGORY_ACTIVITIES -> lang("emote_cat_activities")
+        SocialEmoteRegistry.CATEGORY_OBJECTS -> lang("emote_cat_objects")
+        SocialEmoteRegistry.CATEGORY_SYMBOLS -> lang("emote_cat_symbols")
+        SocialEmoteRegistry.CATEGORY_CUSTOM -> lang("emote_cat_custom")
+        else -> SocialEmoteRegistry.humanizeId(category)
     }
 }

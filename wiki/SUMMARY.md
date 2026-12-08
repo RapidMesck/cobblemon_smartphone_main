@@ -6,3 +6,4 @@
 * [Mod API](mod-api.md)
 * [Theme System](themes.md)
 * [3D Skin & Case System](skins.md)
+* [Social Emojis & Custom Emotes](custom-emotes.md)

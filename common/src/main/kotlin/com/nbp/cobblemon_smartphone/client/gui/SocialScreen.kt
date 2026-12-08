@@ -354,7 +354,7 @@ class SocialScreen(
                                 nameRow.text("@${thread.otherName}", size = 7.8f, color = HdColorSpec.Token("text_dark_muted"))
                             }
                         }
-                        tb.text(thread.preview, size = 9f, color = HdColorSpec.Token("text_dark_muted")) {
+                        tb.text(thread.preview, size = 9f, color = HdColorSpec.Token("text_dark_muted"), socialMarkup = true) {
                             width = HdSizeSpec.Fill
                         }
                     }

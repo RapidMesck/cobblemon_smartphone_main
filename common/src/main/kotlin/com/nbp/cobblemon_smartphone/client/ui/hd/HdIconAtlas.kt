@@ -59,7 +59,8 @@ object HdIconAtlas {
         WARNING,
         LOCK,
         EDIT,
-        COMPASS
+        COMPASS,
+        SMILE
     }
 
     internal const val CELL_SIZE = 64
@@ -526,6 +527,12 @@ object HdIconAtlas {
                     closePath()
                 }
                 g.draw(needle)
+            }
+            Icon.SMILE -> {
+                g.draw(Ellipse2D.Float(3.5f, 3.5f, 17f, 17f))
+                g.fill(Ellipse2D.Float(8.1f, 8.6f, 2.2f, 2.2f))
+                g.fill(Ellipse2D.Float(13.7f, 8.6f, 2.2f, 2.2f))
+                g.draw(Arc2D.Float(7.8f, 10.2f, 8.4f, 6.2f, 200f, 140f, Arc2D.OPEN))
             }
         }
     }
@@ -1044,6 +1051,20 @@ object HdIconAtlas {
             ".#..#.##..#.",
             ".#..###...#.",
             ".#..##....#.",
+            "..#......#..",
+            "...######...",
+            "............",
+            "............"
+        )
+        Icon.SMILE -> arrayOf(
+            "...######...",
+            "..#......#..",
+            ".#........#.",
+            ".#..#..#..#.",
+            ".#..#..#..#.",
+            ".#........#.",
+            ".#.#....#.#.",
+            ".#..####..#.",
             "..#......#..",
             "...######...",
             "............",
