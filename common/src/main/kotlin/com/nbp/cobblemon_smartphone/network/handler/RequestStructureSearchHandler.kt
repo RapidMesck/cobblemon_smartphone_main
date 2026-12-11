@@ -16,15 +16,34 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.levelgen.structure.Structure
 import java.util.UUID
 
-/** Runs the structure search server-side (see [StructureSearchTask]) — mirrors
- *  RequestGpsSearchHandler's request/response and single-search-per-player bookkeeping. */
+/**
+ * Runs the structure search server-side (see [StructureSearchTask]) sliced across server ticks so
+ * long searches never stall the server thread or trip the Watchdog. At most one active search per
+ * player is kept alive (a new request cancels the previous one), and a global cap prevents many
+ * simultaneous searches from starving each other.
+ */
 object RequestStructureSearchHandler : ServerNetworkPacketHandler<RequestStructureSearchPacket> {
+    private const val MAX_CONCURRENT_SEARCHES = 8
+    private const val TICK_BUDGET_NANOS = 5_000_000L // 5 ms shared across all active searches per tick
+
     private val limiter = PokeInfoRequestLimiter(400L)
+
+    // Accessed strictly on the server thread (packet server.execute, tick, disconnect, server stop).
+    private val activeSearches = LinkedHashMap<UUID, ActiveSearch>()
+
+    private class ActiveSearch(
+        val player: ServerPlayer,
+        val level: ServerLevel,
+        val task: StructureSearchTask
+    )
 
     override fun handle(packet: RequestStructureSearchPacket, server: MinecraftServer, player: ServerPlayer) {
         server.execute {
             if (player.hasDisconnected()) return@execute
             if (!CobblemonSmartphone.config.features.enableStructureCompass) return@execute
+
+            // Cancel any previous search from this player before validating/re-starting.
+            activeSearches.remove(player.uuid)?.task?.cancel()
 
             val level = player.serverLevel()
 
@@ -39,6 +58,11 @@ object RequestStructureSearchHandler : ServerNetworkPacketHandler<RequestStructu
             }
 
             if (!limiter.tryAcquire(player.uuid)) {
+                sendResult(player, packet.requestId, StructureSearchResultPacket.Status.RATE_LIMITED, level)
+                return@execute
+            }
+
+            if (activeSearches.size >= MAX_CONCURRENT_SEARCHES) {
                 sendResult(player, packet.requestId, StructureSearchResultPacket.Status.RATE_LIMITED, level)
                 return@execute
             }
@@ -60,30 +84,87 @@ object RequestStructureSearchHandler : ServerNetworkPacketHandler<RequestStructu
         }
     }
 
+    /** Steps active structure searches within a bounded per-tick time budget (server thread). */
+    fun tick(@Suppress("UNUSED_PARAMETER") server: MinecraftServer) {
+        if (activeSearches.isEmpty()) return
+
+        val deadline = System.nanoTime() + TICK_BUDGET_NANOS
+        val remaining = activeSearches.size
+        var processed = 0
+
+        while (processed < remaining && activeSearches.isNotEmpty()) {
+            val iterator = activeSearches.entries.iterator()
+            val entry = iterator.next()
+            val playerId = entry.key
+            val active = entry.value
+            iterator.remove()
+            processed++
+
+            if (active.player.hasDisconnected() || active.player.serverLevel() !== active.level || active.task.isDone) {
+                active.task.cancel()
+                continue
+            }
+
+            active.task.step(deadline)
+
+            if (!active.task.isDone && !active.player.hasDisconnected() && active.player.serverLevel() === active.level) {
+                // Re-insert at the back for fair round-robin scheduling across players.
+                activeSearches[playerId] = active
+            }
+
+            if (System.nanoTime() >= deadline) {
+                break
+            }
+        }
+    }
+
+    fun cancelForPlayer(playerId: UUID) {
+        activeSearches.remove(playerId)?.task?.cancel()
+    }
+
+    fun clearAll() {
+        activeSearches.values.forEach { it.task.cancel() }
+        activeSearches.clear()
+    }
+
     private fun startSearch(
         player: ServerPlayer,
         level: ServerLevel,
         key: ResourceKey<Structure>,
         requestId: Long
     ) {
-        val task = StructureSearchTask(
+        val cfg = CobblemonSmartphone.config.structureCompass
+        val timeoutSeconds = if (cfg.maxSearchTimeSeconds <= 0) 14 else cfg.maxSearchTimeSeconds.coerceAtMost(60)
+        val maxSearchTimeMs = timeoutSeconds * 1_000L
+        lateinit var task: StructureSearchTask
+        task = StructureSearchTask(
             level = level,
             origin = player.blockPosition(),
             targetKey = key,
-            searchRadiusChunks = CobblemonSmartphone.config.structureCompass.searchRadiusChunks,
-            skipKnownStructures = CobblemonSmartphone.config.structureCompass.skipKnownStructures,
+            searchRadiusChunks = cfg.searchRadiusChunks,
+            skipKnownStructures = cfg.skipKnownStructures,
+            maxSearchTimeMs = maxSearchTimeMs,
             onFound = { pos ->
+                completeSearch(player.uuid, task)
                 if (!player.hasDisconnected()) {
                     sendResult(player, requestId, StructureSearchResultPacket.Status.FOUND, level, pos)
                 }
             },
             onFinished = { found ->
+                completeSearch(player.uuid, task)
                 if (!found && !player.hasDisconnected()) {
                     sendResult(player, requestId, StructureSearchResultPacket.Status.NOT_FOUND, level)
                 }
             }
         )
-        task.runOnServerThread()
+        activeSearches[player.uuid] = ActiveSearch(player, level, task)
+    }
+
+    private fun completeSearch(playerId: UUID, task: StructureSearchTask) {
+        val current = activeSearches[playerId]
+        if (current != null && current.task === task) {
+            activeSearches.remove(playerId)
+        }
     }
 
     private fun sendResult(

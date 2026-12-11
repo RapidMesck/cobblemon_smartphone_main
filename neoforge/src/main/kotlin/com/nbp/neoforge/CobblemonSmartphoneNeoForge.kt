@@ -144,11 +144,13 @@ class CobblemonSmartphoneNeoForge : Implementation {
             com.nbp.cobblemon_smartphone.social.SmartphoneInteractionManager.onLogout(player)
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.onPlayerDisconnect(player.uuid)
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.cancelForPlayer(player.uuid)
+            com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.cancelForPlayer(player.uuid)
             com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenExecutor.onPlayerDisconnect(player.uuid)
             com.nbp.cobblemon_smartphone.network.handler.ExecuteDatapackActionHandler.onPlayerDisconnect(player.uuid)
         }
         NeoForge.EVENT_BUS.addListener<net.neoforged.neoforge.event.server.ServerStoppingEvent> { _ ->
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.clearAll()
+            com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.clearAll()
             RotomServerManager.clearAll()
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearAll()
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.clearAll()
@@ -189,6 +191,7 @@ class CobblemonSmartphoneNeoForge : Implementation {
             CallManager.tick(event.server)
             ElectricPokemonCharger.tick(event.server)
             RotomServerManager.tick(event.server)
+            com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.tick(event.server)
         }
     }
     

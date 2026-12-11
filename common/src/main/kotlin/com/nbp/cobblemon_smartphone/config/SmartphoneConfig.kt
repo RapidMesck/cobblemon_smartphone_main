@@ -60,12 +60,15 @@ class SmartphoneConfig {
         val maxSearchRadius: Int = 10000
     }
 
-    /** Same lookup /locate structure uses. [searchRadiusChunks] matches vanilla's default search
-     *  radius; [skipKnownStructures] mirrors the "skip known structures" argument — leave it false
-     *  so a re-search after the world has been explored still finds the nearest instance. */
+    /** Same lookup /locate structure uses, stepped across server ticks to avoid watchdog stalls.
+     *  [searchRadiusChunks] is the max placement-grid ring radius; [skipKnownStructures] mirrors
+     *  the "skip known structures" argument — leave it false so a re-search after the world has
+     *  been explored still finds the nearest instance; [maxSearchTimeSeconds] caps wall-clock time
+     *  per search before returning not-found. */
     class StructureCompass {
         val searchRadiusChunks: Int = 100
         val skipKnownStructures: Boolean = false
+        val maxSearchTimeSeconds: Int = 14
     }
 
     class Features {

@@ -135,11 +135,13 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             com.nbp.cobblemon_smartphone.social.SmartphoneInteractionManager.onLogout(player)
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.onPlayerDisconnect(player.uuid)
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.cancelForPlayer(player.uuid)
+            com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.cancelForPlayer(player.uuid)
             com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenExecutor.onPlayerDisconnect(player.uuid)
             com.nbp.cobblemon_smartphone.network.handler.ExecuteDatapackActionHandler.onPlayerDisconnect(player.uuid)
         }
         ServerLifecycleEvents.SERVER_STOPPING.register { _ ->
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.clearAll()
+            com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.clearAll()
             RotomServerManager.clearAll()
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearAll()
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.clearAll()
@@ -154,6 +156,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             TomsStorageRemoteSession.tick(server)
             ElectricPokemonCharger.tick(server)
             RotomServerManager.tick(server)
+            com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.tick(server)
         }
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register { server, _, success ->
             if (!success) return@register
