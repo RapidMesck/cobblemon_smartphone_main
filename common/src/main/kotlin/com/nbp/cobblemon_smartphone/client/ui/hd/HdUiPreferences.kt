@@ -1,7 +1,10 @@
 package com.nbp.cobblemon_smartphone.client.ui.hd
 
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.nbp.cobblemon_smartphone.util.PreferencesSaver
 import net.minecraft.client.Minecraft
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
@@ -23,10 +26,67 @@ object HdUiPreferences {
     private const val PREF_SOCIAL_HD = "cobblemonsmartphone_social_hd"
     private const val PREF_HD_SCALE = "cobblemonsmartphone_hd_scale"
     private const val PREF_UI_STYLE = "cobblemonsmartphone_ui_style"
+    private const val PREF_SOCIAL_AUTO_LOAD_PHOTOS = "cobblemonsmartphone_social_auto_load_photos"
+    private const val PREF_SOCIAL_LAST_SEEN_POST = "cobblemonsmartphone_social_last_seen_post"
+
+    private data class ClientPrefsFile(
+        var autoLoadSocialPhotos: Boolean = false,
+        var lastSeenPostByWorld: MutableMap<String, Long> = linkedMapOf()
+    )
+
+    private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
+    private var cachedFilePrefs: ClientPrefsFile? = null
 
     private var socialHdOverride: Boolean? = null
     private var scaleOverride: Float? = null
     private var styleOverride: HdUiStyle? = null
+    private var autoLoadPhotosOverride: Boolean? = null
+    private var lastSeenPostIdOverride: Long? = null
+
+    private fun clientPrefsFile(): File? {
+        val gameDir = runCatching { Minecraft.getInstance()?.gameDirectory }.getOrNull() ?: return null
+        return File(File(gameDir, "config"), "cobblemon_smartphone_client.json")
+    }
+
+    private fun loadClientPrefsFile(): ClientPrefsFile {
+        cachedFilePrefs?.let { return it }
+        val file = clientPrefsFile() ?: return ClientPrefsFile()
+        val loaded = runCatching {
+            if (file.isFile) {
+                file.bufferedReader().use { gson.fromJson(it, ClientPrefsFile::class.java) }
+            } else null
+        }.getOrNull() ?: ClientPrefsFile()
+        if (loaded.lastSeenPostByWorld == null) {
+            loaded.lastSeenPostByWorld = linkedMapOf()
+        }
+        cachedFilePrefs = loaded
+        return loaded
+    }
+
+    private fun saveClientPrefsFile(data: ClientPrefsFile) {
+        cachedFilePrefs = data
+        val file = clientPrefsFile() ?: return
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.bufferedWriter().use { gson.toJson(data, it) }
+        }
+    }
+
+    private fun currentWorldKey(): String {
+        val mc = runCatching { Minecraft.getInstance() }.getOrNull() ?: return "default"
+        mc.singleplayerServer?.worldData?.levelName?.takeIf { it.isNotBlank() }?.let {
+            return "sp:$it"
+        }
+        mc.currentServer?.ip?.takeIf { it.isNotBlank() }?.let {
+            return "mp:$it"
+        }
+        return "default"
+    }
+
+    /** Clears per-world/server session overrides on disconnect so values never leak across worlds. */
+    fun onSessionCleared() {
+        lastSeenPostIdOverride = null
+    }
 
     fun getUiStyle(): HdUiStyle {
         styleOverride?.let { return it }
@@ -56,6 +116,52 @@ object HdUiPreferences {
         socialHdOverride = null
         scaleOverride = null
         styleOverride = null
+        autoLoadPhotosOverride = null
+        lastSeenPostIdOverride = null
+        cachedFilePrefs = null
+    }
+
+    fun isAutoLoadSocialPhotos(): Boolean {
+        autoLoadPhotosOverride?.let { return it }
+        val filePrefs = loadClientPrefsFile()
+        if (clientPrefsFile()?.isFile == true) {
+            return filePrefs.autoLoadSocialPhotos
+        }
+        val player = runCatching { Minecraft.getInstance()?.player }.getOrNull() as? PreferencesSaver ?: return false
+        val tag = player.`cobblemonsmartphone$getSavedPreferences`()
+        return if (tag.contains(PREF_SOCIAL_AUTO_LOAD_PHOTOS)) tag.getBoolean(PREF_SOCIAL_AUTO_LOAD_PHOTOS) else false
+    }
+
+    fun setAutoLoadSocialPhotos(enabled: Boolean) {
+        autoLoadPhotosOverride = enabled
+        val filePrefs = loadClientPrefsFile()
+        filePrefs.autoLoadSocialPhotos = enabled
+        saveClientPrefsFile(filePrefs)
+        val player = runCatching { Minecraft.getInstance()?.player }.getOrNull() as? PreferencesSaver ?: return
+        player.`cobblemonsmartphone$getSavedPreferences`().putBoolean(PREF_SOCIAL_AUTO_LOAD_PHOTOS, enabled)
+    }
+
+    fun getSocialLastSeenPostId(): Long {
+        lastSeenPostIdOverride?.let { return it }
+        val filePrefs = loadClientPrefsFile()
+        val key = currentWorldKey()
+        val fromFile = filePrefs.lastSeenPostByWorld[key]
+        if (fromFile != null && fromFile > 0L) {
+            return fromFile
+        }
+        val player = runCatching { Minecraft.getInstance()?.player }.getOrNull() as? PreferencesSaver ?: return 0L
+        val tag = player.`cobblemonsmartphone$getSavedPreferences`()
+        return if (tag.contains(PREF_SOCIAL_LAST_SEEN_POST)) tag.getLong(PREF_SOCIAL_LAST_SEEN_POST) else 0L
+    }
+
+    fun setSocialLastSeenPostId(postId: Long) {
+        val clamped = postId.coerceAtLeast(0L)
+        lastSeenPostIdOverride = clamped
+        val filePrefs = loadClientPrefsFile()
+        filePrefs.lastSeenPostByWorld[currentWorldKey()] = clamped
+        saveClientPrefsFile(filePrefs)
+        val player = runCatching { Minecraft.getInstance()?.player }.getOrNull() as? PreferencesSaver ?: return
+        player.`cobblemonsmartphone$getSavedPreferences`().putLong(PREF_SOCIAL_LAST_SEEN_POST, clamped)
     }
 
     fun isSocialHdEnabled(): Boolean {

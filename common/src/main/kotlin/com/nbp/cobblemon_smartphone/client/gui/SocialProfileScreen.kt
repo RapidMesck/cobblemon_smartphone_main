@@ -613,6 +613,10 @@ class SocialProfileScreen(
                     playClickSound()
                     SocialPhotoClient.request(photoId)
                 },
+                onPhotoClick = { photoId, w, h ->
+                    playClickSound()
+                    Minecraft.getInstance().setScreen(SocialPhotoViewerScreen(photoId, w, h, this))
+                },
                 isPinned = isPinned,
                 onPinClick = if (isOwnProfile) {
                     {

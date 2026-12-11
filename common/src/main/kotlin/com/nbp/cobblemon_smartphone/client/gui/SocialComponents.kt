@@ -8,6 +8,7 @@ import com.nbp.cobblemon_smartphone.client.social.SocialEmote
 import com.nbp.cobblemon_smartphone.client.social.SocialEmoteRegistry
 import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient
 import com.nbp.cobblemon_smartphone.client.ui.hd.ButtonNode
+import com.nbp.cobblemon_smartphone.client.ui.hd.ColumnNode
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdAlign
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdBackground
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdBuilder
@@ -19,8 +20,10 @@ import com.nbp.cobblemon_smartphone.client.ui.hd.HdPadding
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdSizeSpec
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdStateStore
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdTextLayout
+import com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences
 import com.nbp.cobblemon_smartphone.client.ui.hd.TabsNode
 import com.nbp.cobblemon_smartphone.social.PokemonAttachment
+import com.nbp.cobblemon_smartphone.social.SocialCommentView
 import com.nbp.cobblemon_smartphone.social.SocialPollView
 import com.nbp.cobblemon_smartphone.social.SocialPostView
 import com.nbp.cobblemon_smartphone.theme.SmartphoneThemeColors
@@ -110,10 +113,16 @@ object SocialComponents {
         onHashtagClick: (String) -> Unit,
         onVotePoll: (Int) -> Unit,
         onLoadPhoto: (java.util.UUID) -> Unit,
+        onPhotoClick: ((java.util.UUID, Int, Int) -> Unit)? = null,
         isPinned: Boolean = false,
-        onPinClick: (() -> Unit)? = null
-    ) {
-        builder.card(gap = 7f, padding = HdPadding.all(10f), onClick = onOpenPost) { cb ->
+        onPinClick: (() -> Unit)? = null,
+        inlineCommentsExpanded: Boolean = false,
+        onToggleInlineComments: (() -> Unit)? = null,
+        inlineComments: List<SocialCommentView> = emptyList(),
+        inlineCommentsLoading: Boolean = false,
+        onCommentAuthorClick: ((SocialCommentView) -> Unit)? = null
+    ): ColumnNode {
+        return builder.card(gap = 7f, padding = HdPadding.all(10f), onClick = onOpenPost) { cb ->
             if (isPinned) {
                 cb.row(gap = 4f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { pb ->
                     pb.icon(HdIconAtlas.Icon.STAR_FILLED, size = 9.5f, color = HdColorSpec.Token("content_gold"))
@@ -187,9 +196,16 @@ object SocialComponents {
                         pb.image(tex, pw, ph, radius = 8f, filter = HdCanvas.TextureFilter.LINEAR) {
                             this.borderWidth = 0.8f
                             this.borderColor = HdColorSpec.Token("primary_border")
+                            if (onPhotoClick != null) {
+                                this.onClick = { onPhotoClick(photo.id, photo.width, photo.height) }
+                                this.tooltip = lang("photo_click_zoom")
+                            }
                         }
                     }
                 } else {
+                    if (HdUiPreferences.isAutoLoadSocialPhotos()) {
+                        SocialPhotoClient.queueAutoLoad(photo.id)
+                    }
                     cb.column(
                         mainAlign = HdAlign.CENTER,
                         crossAlign = HdAlign.CENTER,
@@ -234,16 +250,31 @@ object SocialComponents {
                     lb.text(post.likeCount.toString(), size = 9.2f, weight = HdTextLayout.Weight.BOLD, color = likeCol)
                 }
 
+                val canExpandInline = onToggleInlineComments != null && post.commentCount > 0
+                val commentBg = if (inlineCommentsExpanded) HdColorSpec.Token("primary", 0.14f) else HdColorSpec.TRANSPARENT
+                val commentCol = if (inlineCommentsExpanded) HdColorSpec.Token("primary") else HdColorSpec.Token("text_dark_muted")
                 fb.row(
                     gap = 4f,
                     crossAlign = HdAlign.CENTER,
-                    padding = HdPadding.symmetric(horizontal = 6f, vertical = 3f)
+                    padding = HdPadding.symmetric(horizontal = 6f, vertical = 3f),
+                    background = HdBackground(color = commentBg, radius = 9f)
                 ) { cm ->
-                    this.onClick = onCommentClick
+                    this.onClick = if (canExpandInline) onToggleInlineComments else onCommentClick
                     this.hoverBackground = HdBackground(color = HdColorSpec.Fixed(0x1A3A96B6), radius = 9f)
-                    this.tooltip = Component.translatable("cobblemon_smartphone.tooltip.social_comments").string
-                    cm.icon(HdIconAtlas.Icon.MESSAGE, size = 12f, color = HdColorSpec.Token("text_dark_muted"))
-                    cm.text(post.commentCount.toString(), size = 9.2f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark_muted"))
+                    this.tooltip = if (canExpandInline) {
+                        lang(if (inlineCommentsExpanded) "collapse_comments" else "expand_comments")
+                    } else {
+                        Component.translatable("cobblemon_smartphone.tooltip.social_comments").string
+                    }
+                    cm.icon(HdIconAtlas.Icon.MESSAGE, size = 12f, color = commentCol)
+                    cm.text(post.commentCount.toString(), size = 9.2f, weight = HdTextLayout.Weight.BOLD, color = commentCol)
+                    if (canExpandInline) {
+                        cm.icon(
+                            if (inlineCommentsExpanded) HdIconAtlas.Icon.CHEVRON_UP else HdIconAtlas.Icon.CHEVRON_DOWN,
+                            size = 8.5f,
+                            color = commentCol
+                        )
+                    }
                 }
 
                 fb.spacer(weight = 1f)
@@ -286,6 +317,77 @@ object SocialComponents {
                         this.hoverBackground = HdBackground(color = HdColorSpec.Fixed(0x1AEF4444), radius = 9f)
                         this.tooltip = Component.translatable("cobblemon_smartphone.tooltip.social_report").string
                         rb.icon(HdIconAtlas.Icon.FLAG, size = 11.5f, color = HdColorSpec.Token("text_dark_muted"))
+                    }
+                }
+            }
+
+            // Inline collapsible comments preview
+            if (inlineCommentsExpanded) {
+                cb.column(
+                    gap = 5f,
+                    padding = HdPadding.all(7f),
+                    width = HdSizeSpec.Fill,
+                    background = HdBackground(
+                        color = HdColorSpec.Token("surface_alt"),
+                        radius = 8f,
+                        borderWidth = 0.7f,
+                        borderColor = HdColorSpec.Token("primary_border", 0.5f)
+                    )
+                ) { ic ->
+                    if (inlineCommentsLoading && inlineComments.isEmpty()) {
+                        ic.text(lang("loading"), size = 8.4f, color = HdColorSpec.Token("text_dark_muted"))
+                    } else if (inlineComments.isEmpty()) {
+                        ic.text(lang("no_comments"), size = 8.4f, color = HdColorSpec.Token("text_dark_muted"))
+                    } else {
+                        inlineComments.forEachIndexed { idx, comment ->
+                            if (idx > 0) {
+                                ic.divider(thickness = 0.5f, color = HdColorSpec.Token("primary_border", 0.3f))
+                            }
+                            ic.column(gap = 2f, width = HdSizeSpec.Fill) { cc ->
+                                cc.row(gap = 5f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { ch ->
+                                    ch.row(gap = 5f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Weight(1f)) { ca ->
+                                        if (onCommentAuthorClick != null) {
+                                            this.onClick = { onCommentAuthorClick(comment) }
+                                            this.tooltip = Component.translatable("cobblemon_smartphone.tooltip.social_view_profile").string
+                                        }
+                                        ca.avatar(comment.authorUuid, comment.authorName, comment.skinUrl, size = 15f)
+                                        ca.text(
+                                            comment.effectiveAuthorName,
+                                            size = 8.6f,
+                                            weight = HdTextLayout.Weight.BOLD,
+                                            color = HdColorSpec.Token("text_dark")
+                                        )
+                                        if (comment.hasCustomAuthorDisplayName) {
+                                            ca.text("@${comment.authorName}", size = 7.2f, color = HdColorSpec.Token("text_dark_muted"))
+                                        }
+                                    }
+                                    ch.text(relativeTime(comment.timestamp), size = 7.4f, color = HdColorSpec.Token("text_dark_muted"))
+                                }
+                                cc.text(
+                                    comment.text,
+                                    size = 8.6f,
+                                    color = HdColorSpec.Token("text_dark"),
+                                    wrap = true,
+                                    socialMarkup = true
+                                ) {
+                                    width = HdSizeSpec.Fill
+                                }
+                            }
+                        }
+                    }
+
+                    if (onOpenPost != null) {
+                        ic.row(mainAlign = HdAlign.END, width = HdSizeSpec.Fill) { footerRow ->
+                            footerRow.button(
+                                lang("reply_or_view_post"),
+                                variant = ButtonNode.Variant.GHOST,
+                                fontSize = 7.8f,
+                                radius = 6f
+                            ) {
+                                padding = HdPadding.symmetric(horizontal = 6f, vertical = 2.5f)
+                                onClick = onOpenPost
+                            }
+                        }
                     }
                 }
             }

@@ -89,18 +89,72 @@ object HdColorEmojiFont {
         return activeFont?.codePointToGlyph?.size ?: 0
     }
 
+    /**
+     * Unicode BMP symbols whose default presentation (UTS #51) is monochrome text rather than
+     * color emoji. Keeping them out of [hasColorEmoji] prevents UI glyphs like ▶, ◀, ♂, ♀, ℹ,
+     * arrows, and check/cross marks from being hijacked by Twemoji outside (and inside) Social.
+     */
+    private val TEXT_PRESENTATION_BY_DEFAULT = setOf(
+        0x00A9, // ©
+        0x00AE, // ®
+        0x203C, // ‼
+        0x2049, // ⁉
+        0x2122, // ™
+        0x2139, // ℹ
+        0x2194, // ↔
+        0x2195, // ↕
+        0x2196, // ↖
+        0x2197, // ↗
+        0x2198, // ↘
+        0x2199, // ↙
+        0x21A9, // ↩
+        0x21AA, // ↪
+        0x2328, // ⌨
+        0x23CF, // ⏏
+        0x24C2, // Ⓜ
+        0x25AA, // ▪
+        0x25AB, // ▫
+        0x25B6, // ▶
+        0x25C0, // ◀
+        0x25FB, // ◻
+        0x25FC, // ◼
+        0x2640, // ♀
+        0x2642, // ♂
+        0x2660, // ♠
+        0x2663, // ♣
+        0x2665, // ♥
+        0x2666, // ♦
+        0x267E, // ♾
+        0x2699, // ⚙
+        0x26A7, // ⚧
+        0x2714, // ✔
+        0x2716, // ✖
+        0x2733, // ✳
+        0x2734, // ✴
+        0x2747, // ❇
+        0x27A1, // ➡
+        0x2934, // ⤴
+        0x2935, // ⤵
+        0x2B05, // ⬅
+        0x2B06, // ⬆
+        0x2B07, // ⬇
+        0x3030, // 〰
+        0x303D, // 〽
+        0xE50A  // private use glyph in Twemoji
+    )
+
     /** Returns all supported non-ASCII color emoji codepoints sorted ascending. */
     fun allCodePoints(): List<Int> {
         ensureLoaded()
         val keys = activeFont?.codePointToGlyph?.keys ?: return emptyList()
-        return keys.sorted()
+        return keys.filter { it >= 0x80 && it !in TEXT_PRESENTATION_BY_DEFAULT }.sorted()
     }
 
     fun isVariationSelector(codePoint: Int): Boolean =
         codePoint == 0xFE0F || codePoint == 0xFE0E
 
     fun hasColorEmoji(codePoint: Int): Boolean {
-        if (codePoint < 0x80) return false
+        if (codePoint < 0x80 || codePoint in TEXT_PRESENTATION_BY_DEFAULT) return false
         ensureLoaded()
         return activeFont?.codePointToGlyph?.containsKey(codePoint) == true
     }

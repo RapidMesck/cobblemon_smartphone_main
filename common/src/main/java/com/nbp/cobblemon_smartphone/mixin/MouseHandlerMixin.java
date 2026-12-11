@@ -3,6 +3,7 @@ package com.nbp.cobblemon_smartphone.mixin;
 import com.nbp.cobblemon_smartphone.client.RotomDroneClientManager;
 import com.nbp.cobblemon_smartphone.client.gui.CallOverlay;
 import com.nbp.cobblemon_smartphone.client.gui.RotomTrackerOverlay;
+import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,6 +33,15 @@ public class MouseHandlerMixin {
         // GLFW_MOUSE_BUTTON_LEFT == 0, GLFW_PRESS == 1
         if (button == 0 && action == 1) {
             if (CallOverlay.INSTANCE.handleClick() || RotomTrackerOverlay.INSTANCE.handleClick()) {
+                ci.cancel();
+            }
+        }
+    }
+
+    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+    private void cobblemonsmartphone$cameraZoomScroll(long window, double xOffset, double yOffset, CallbackInfo ci) {
+        if (SocialPhotoClient.INSTANCE.isCameraActive() && Minecraft.getInstance().screen == null) {
+            if (SocialPhotoClient.INSTANCE.adjustCameraZoom(yOffset)) {
                 ci.cancel();
             }
         }

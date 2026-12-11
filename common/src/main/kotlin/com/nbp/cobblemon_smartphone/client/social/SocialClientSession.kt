@@ -30,6 +30,7 @@ object SocialClientSession {
         SocialProfileCache.clear()
         SocialNotificationCache.clear()
         SocialPhotoClient.clear()
+        com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences.onSessionCleared()
         CallState.reset()
         SocialMute.reset()
         MutedPlayers.set(emptyList())

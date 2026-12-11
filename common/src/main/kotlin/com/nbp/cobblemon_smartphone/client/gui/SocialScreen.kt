@@ -4,12 +4,14 @@ import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.canDeletePost
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.lang
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.relativeTime
+import com.nbp.cobblemon_smartphone.client.social.SocialCommentCache
 import com.nbp.cobblemon_smartphone.client.social.SocialDmCache
 import com.nbp.cobblemon_smartphone.client.social.SocialFeedCache
 import com.nbp.cobblemon_smartphone.client.social.SocialMute
 import com.nbp.cobblemon_smartphone.client.social.SocialNotificationCache
 import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient
 import com.nbp.cobblemon_smartphone.client.ui.hd.ButtonNode
+import com.nbp.cobblemon_smartphone.client.ui.hd.ColumnNode
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdAlign
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdBackground
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdBuilder
@@ -20,6 +22,7 @@ import com.nbp.cobblemon_smartphone.client.ui.hd.HdPhoneScreen
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdSizeSpec
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdTextLayout
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences
+import com.nbp.cobblemon_smartphone.client.ui.hd.ScrollViewNode
 import com.nbp.cobblemon_smartphone.item.SmartphoneColor
 import com.nbp.cobblemon_smartphone.network.packet.DeletePostPacket
 import com.nbp.cobblemon_smartphone.network.packet.LikePostPacket
@@ -31,6 +34,7 @@ import com.nbp.cobblemon_smartphone.social.SocialNotificationPrefs
 import com.nbp.cobblemon_smartphone.social.SocialNotificationType
 import com.nbp.cobblemon_smartphone.theme.SmartphoneTheme
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
@@ -44,7 +48,8 @@ class SocialScreen(
     initialTab: Tab = if (startOnDms) Tab.DMS else Tab.FEED,
     scaleOverride: Float? = null,
     styleOverride: com.nbp.cobblemon_smartphone.client.ui.hd.HdUiStyle? = null,
-    initialNotifSubTab: NotificationSubTab = NotificationSubTab.ALERTS
+    initialNotifSubTab: NotificationSubTab = NotificationSubTab.ALERTS,
+    private val focusPostId: Long? = null
 ) : HdPhoneScreen(color, smartphoneStack, Component.literal("Social"), scaleOverride, styleOverride) {
 
     enum class Tab { FEED, DMS, NOTIFICATIONS }
@@ -53,21 +58,69 @@ class SocialScreen(
     private var tab = initialTab
     private var notifSubTab = initialNotifSubTab
     private val posableState = FloatingState()
+    private var feedScrollNode: ScrollViewNode? = null
+    private val postCardNodes = LinkedHashMap<Long, ColumnNode>()
 
     override val viewportMode: ViewportMode = ViewportMode.Large
     override val showBezelHdBadge: Boolean = true
 
     override fun init() {
         super.init()
+        stateStore.scroll("social_main_scroll_FEED").offset = SocialFeedCache.savedScrollOffset
+        if (focusPostId != null) {
+            SocialFeedCache.pendingScrollToPostId = focusPostId
+        }
         if (SocialFeedCache.isEmpty()) SocialFeedCache.refresh()
         if (tab == Tab.DMS) SocialDmCache.refreshThreads()
         SocialNotificationCache.refresh()
     }
 
+    override fun removed() {
+        if (tab == Tab.FEED) {
+            SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
+        }
+        super.removed()
+    }
+
+    override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+        super.render(guiGraphics, mouseX, mouseY, delta)
+        if (tab == Tab.FEED) {
+            val sv = feedScrollNode
+            if (sv != null && sv.bounds.height > 0f) {
+                val scroll = stateStore.scroll("social_main_scroll_FEED")
+                val inner = sv.bounds.inset(sv.padding)
+                val targetPostId = SocialFeedCache.pendingScrollToPostId
+                if (targetPostId != null) {
+                    val card = postCardNodes[targetPostId]
+                    if (card != null && card.bounds.height > 0f) {
+                        val contentY = card.bounds.y - inner.y + scroll.offset
+                        scroll.offset = contentY.coerceIn(0f, scroll.maxScroll)
+                        SocialFeedCache.savedScrollOffset = scroll.offset
+                        SocialFeedCache.pendingScrollToPostId = null
+                    } else if (!SocialFeedCache.loading && SocialFeedCache.posts().none { it.id == targetPostId }) {
+                        SocialFeedCache.pendingScrollToPostId = null
+                    }
+                } else {
+                    SocialFeedCache.savedScrollOffset = scroll.offset
+                    for ((postId, card) in postCardNodes) {
+                        if (card.bounds.height > 0f &&
+                            card.bounds.bottom > inner.y + 6f &&
+                            card.bounds.y < inner.bottom - 6f
+                        ) {
+                            SocialFeedCache.markPostSeen(postId)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     override fun buildContent(theme: SmartphoneTheme, builder: HdBuilder) {
+        feedScrollNode = null
+        postCardNodes.clear()
         buildHeader(builder)
 
-        builder.scroll(
+        val sv = builder.scroll(
             scrollId = "social_main_scroll_${tab.name}",
             gap = 8f,
             padding = HdPadding.symmetric(horizontal = 7f, vertical = 6f),
@@ -81,6 +134,9 @@ class SocialScreen(
                 Tab.DMS -> buildDmThreadsContent(sb)
                 Tab.NOTIFICATIONS -> buildNotificationsContent(sb)
             }
+        }
+        if (tab == Tab.FEED) {
+            feedScrollNode = sv
         }
 
         val activeNavId = when (tab) {
@@ -159,6 +215,27 @@ class SocialScreen(
                         }
                     }
                     hb.spacer(weight = 1f)
+
+                    // Down-arrow jump button to the oldest unread post in the feed
+                    val oldestUnread = SocialFeedCache.oldestUnreadPost()
+                    if (oldestUnread != null) {
+                        val unreadCount = SocialFeedCache.unreadPostCount()
+                        hb.button(
+                            label = if (unreadCount > 1) unreadCount.toString() else "",
+                            icon = HdIconAtlas.Icon.CHEVRON_DOWN,
+                            variant = ButtonNode.Variant.SURFACE,
+                            fontSize = 7.8f,
+                            radius = 9f
+                        ) {
+                            padding = HdPadding.symmetric(horizontal = 5.5f, vertical = 4f)
+                            iconSizeDp = 9.5f
+                            tooltip = lang("jump_oldest_unread")
+                            onClick = {
+                                playClickSound()
+                                SocialFeedCache.pendingScrollToPostId = oldestUnread.id
+                            }
+                        }
+                    }
                 } else if (tab == Tab.NOTIFICATIONS) {
                     hb.pill(
                         label = lang("tab_notifications"),
@@ -196,6 +273,28 @@ class SocialScreen(
                     hb.column(gap = 0.5f, width = HdSizeSpec.Weight(1f)) { tb ->
                         tb.text(lang("tab_dms"), size = 10.4f, weight = HdTextLayout.Weight.BOLD, color = HdColorSpec.Token("text_dark"))
                         tb.text(sub, size = 7.4f, color = HdColorSpec.Token("text_dark_muted"))
+                    }
+                }
+
+                // Social Settings shortcut (gear icon) when not already on Notifications/Settings tab
+                if (tab != Tab.NOTIFICATIONS) {
+                    hb.button(
+                        icon = HdIconAtlas.Icon.SETTINGS,
+                        variant = ButtonNode.Variant.SURFACE,
+                        radius = 9f
+                    ) {
+                        padding = HdPadding.all(4.5f)
+                        iconSizeDp = 11f
+                        tooltip = lang("notif_settings_tab")
+                        onClick = {
+                            playClickSound()
+                            if (tab == Tab.FEED) {
+                                SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
+                            }
+                            notifSubTab = NotificationSubTab.SETTINGS
+                            switchTab(Tab.NOTIFICATIONS)
+                            stateStore.scroll("social_main_scroll_NOTIFICATIONS").offset = 0f
+                        }
                     }
                 }
 
@@ -267,24 +366,27 @@ class SocialScreen(
         }
 
         posts.forEach { post ->
-            SocialComponents.buildPostCard(
+            val inlineExpanded = post.id in SocialFeedCache.expandedCommentPosts
+            val cardNode = SocialComponents.buildPostCard(
                 builder = sb,
                 post = post,
                 colors = theme.colors,
                 floatingState = posableState,
                 onOpenPost = {
                     playClickSound()
+                    SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
                     Minecraft.getInstance().setScreen(SocialPostDetailScreen(color, smartphoneStack, post))
                 },
                 onAuthorClick = {
                     playClickSound()
+                    SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
                     Minecraft.getInstance().setScreen(
                         SocialProfileScreen(
                             color = color,
                             smartphoneStack = smartphoneStack,
                             targetUuid = post.authorUuid,
                             fallbackName = post.authorName,
-                            returnScreen = { SocialScreen(color, smartphoneStack, initialTab = tab) }
+                            returnScreen = { SocialScreen(color, smartphoneStack, initialTab = tab, focusPostId = post.id) }
                         )
                     )
                 },
@@ -295,6 +397,7 @@ class SocialScreen(
                 },
                 onCommentClick = {
                     playClickSound()
+                    SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
                     Minecraft.getInstance().setScreen(SocialPostDetailScreen(color, smartphoneStack, post))
                 },
                 onDeleteClick = {
@@ -323,8 +426,41 @@ class SocialScreen(
                 onLoadPhoto = { photoId ->
                     playClickSound()
                     SocialPhotoClient.request(photoId)
+                },
+                onPhotoClick = { photoId, w, h ->
+                    playClickSound()
+                    SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
+                    Minecraft.getInstance().setScreen(SocialPhotoViewerScreen(photoId, w, h, this))
+                },
+                inlineCommentsExpanded = inlineExpanded,
+                onToggleInlineComments = {
+                    playClickSound()
+                    if (inlineExpanded) {
+                        SocialFeedCache.expandedCommentPosts.remove(post.id)
+                    } else {
+                        SocialFeedCache.expandedCommentPosts.add(post.id)
+                        if (SocialCommentCache.commentsFor(post.id).isEmpty() && !SocialCommentCache.isLoading(post.id)) {
+                            SocialCommentCache.request(post.id)
+                        }
+                    }
+                },
+                inlineComments = if (inlineExpanded) SocialCommentCache.commentsFor(post.id) else emptyList(),
+                inlineCommentsLoading = inlineExpanded && SocialCommentCache.isLoading(post.id),
+                onCommentAuthorClick = { comment ->
+                    playClickSound()
+                    SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
+                    Minecraft.getInstance().setScreen(
+                        SocialProfileScreen(
+                            color = color,
+                            smartphoneStack = smartphoneStack,
+                            targetUuid = comment.authorUuid,
+                            fallbackName = comment.authorName,
+                            returnScreen = { SocialScreen(color, smartphoneStack, initialTab = tab, focusPostId = post.id) }
+                        )
+                    )
                 }
             )
+            postCardNodes[post.id] = cardNode
         }
     }
 
@@ -507,6 +643,28 @@ class SocialScreen(
             playClickSound()
             val updated = SocialMute.update(transform)
             SaveSocialMutePacket(updated).sendToServer()
+        }
+
+        // Section 0: Feed & Media Preferences (client-side)
+        sb.card(gap = 7f, padding = HdPadding.all(10f), radius = 11f) { card ->
+            card.text(
+                lang("settings_feed_media"),
+                size = 8.4f,
+                weight = HdTextLayout.Weight.BOLD,
+                color = HdColorSpec.Token("primary")
+            )
+            buildNotifToggleRow(
+                parent = card,
+                icon = HdIconAtlas.Icon.IMAGE,
+                iconColor = HdColorSpec.Token("primary"),
+                title = lang("pref_auto_load_photos"),
+                subtitle = lang("pref_auto_load_photos_desc"),
+                checked = HdUiPreferences.isAutoLoadSocialPhotos(),
+                onToggle = { v ->
+                    playClickSound()
+                    HdUiPreferences.setAutoLoadSocialPhotos(v)
+                }
+            )
         }
 
         // Section 1: General (Do Not Disturb & Sounds)

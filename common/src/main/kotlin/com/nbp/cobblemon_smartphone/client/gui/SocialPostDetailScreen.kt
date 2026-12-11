@@ -60,7 +60,7 @@ class SocialPostDetailScreen(
     }
 
     override fun onBackPressed() {
-        Minecraft.getInstance().setScreen(SocialScreen(color, smartphoneStack))
+        Minecraft.getInstance().setScreen(SocialScreen(color, smartphoneStack, focusPostId = post.id))
     }
 
     override fun buildContent(theme: SmartphoneTheme, builder: HdBuilder) {
@@ -141,6 +141,10 @@ class SocialPostDetailScreen(
                 onLoadPhoto = { photoId ->
                     playClickSound()
                     SocialPhotoClient.request(photoId)
+                },
+                onPhotoClick = { photoId, w, h ->
+                    playClickSound()
+                    Minecraft.getInstance().setScreen(SocialPhotoViewerScreen(photoId, w, h, this@SocialPostDetailScreen))
                 }
             )
 

@@ -60,6 +60,16 @@ class SocialEmoteTest {
         assertFalse(HdColorEmojiFont.hasColorEmoji('#'.code))
         assertFalse(HdColorEmojiFont.hasColorEmoji('A'.code))
 
+        // Text-presentation UI symbols must stay monochrome text, not Twemoji
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x25B6)) // ▶
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x25C0)) // ◀
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x2642)) // ♂
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x2640)) // ♀
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x2139)) // ℹ
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x2714)) // ✔
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x2716)) // ✖
+        assertFalse(HdColorEmojiFont.hasColorEmoji(0x00A9)) // ©
+
         val raster = HdColorEmojiFont.rasterize(0x1F525, 32)
         assertNotNull(raster)
         val img = raster!!.image

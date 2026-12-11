@@ -15,6 +15,7 @@
     "client": [
         "CameraMixin",
         "ClientEntityTurnMixin",
+        "GameRendererMixin",
         "GuiGraphicsMixin",
         "HumanoidModelMixin",
         "ItemRendererMixin",

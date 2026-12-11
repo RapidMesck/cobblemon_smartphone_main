@@ -1,5 +1,6 @@
 package com.nbp.cobblemon_smartphone.client.social
 
+import com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences
 import com.nbp.cobblemon_smartphone.network.packet.RequestFeedPagePacket
 import com.nbp.cobblemon_smartphone.social.SocialPostView
 import java.util.UUID
@@ -20,15 +21,75 @@ object SocialFeedCache {
     var loading: Boolean = false
         private set
 
+    /** Preserved feed scroll offset across post detail / profile / photo viewer navigation. */
+    var savedScrollOffset: Float = 0f
+
+    /** Optional post ID to jump to on the next [com.nbp.cobblemon_smartphone.client.gui.SocialScreen] layout pass. */
+    var pendingScrollToPostId: Long? = null
+
+    /** Posts whose inline comment previews are currently expanded in the feed. */
+    val expandedCommentPosts = mutableSetOf<Long>()
+
+    private var unreadBaselineInitialized = false
+    private var unreadCutoffId: Long = 0L
+    private val seenPostIds = mutableSetOf<Long>()
+
     fun posts(): List<SocialPostView> = posts
 
     fun isEmpty(): Boolean = posts.isEmpty()
+
+    private fun ensureUnreadBaseline() {
+        if (unreadBaselineInitialized || posts.isEmpty()) return
+        val persisted = HdUiPreferences.getSocialLastSeenPostId()
+        if (persisted > 0L) {
+            unreadCutoffId = persisted
+        } else {
+            // First time opening Social on this world/character: treat existing posts as already seen.
+            val newest = posts.maxOfOrNull { it.id } ?: 0L
+            unreadCutoffId = newest
+            if (newest > 0L) HdUiPreferences.setSocialLastSeenPostId(newest)
+        }
+        unreadBaselineInitialized = true
+    }
+
+    /** Returns the oldest (bottom-most) post in the current feed that hasn't been seen yet. */
+    fun oldestUnreadPost(): SocialPostView? {
+        if (followingOnly || hashtag != null) return null
+        ensureUnreadBaseline()
+        if (unreadCutoffId <= 0L) return null
+        return posts.lastOrNull { it.id > unreadCutoffId && it.id !in seenPostIds }
+    }
+
+    fun unreadPostCount(): Int {
+        if (followingOnly || hashtag != null) return 0
+        ensureUnreadBaseline()
+        if (unreadCutoffId <= 0L) return 0
+        return posts.count { it.id > unreadCutoffId && it.id !in seenPostIds }
+    }
+
+    /** Marks a post as seen when it enters the feed viewport and advances the persisted cutoff once caught up. */
+    fun markPostSeen(postId: Long) {
+        if (followingOnly || hashtag != null || postId <= 0L) return
+        ensureUnreadBaseline()
+        if (postId <= unreadCutoffId) return
+        if (!seenPostIds.add(postId)) return
+        // If no loaded posts above the cutoff remain unseen, advance the persisted watermark.
+        val anyRemaining = posts.any { it.id > unreadCutoffId && it.id !in seenPostIds }
+        if (!anyRemaining) {
+            val newest = maxOf(postId, posts.maxOfOrNull { it.id } ?: postId)
+            unreadCutoffId = newest
+            seenPostIds.clear()
+            HdUiPreferences.setSocialLastSeenPostId(newest)
+        }
+    }
 
     fun setFilter(followingOnly: Boolean) {
         if (this.followingOnly == followingOnly) return
         this.followingOnly = followingOnly
         posts.clear()
         hasMore = false
+        savedScrollOffset = 0f
+        pendingScrollToPostId = null
         refresh()
     }
 
@@ -38,6 +99,8 @@ object SocialFeedCache {
         this.hashtag = clean
         posts.clear()
         hasMore = false
+        savedScrollOffset = 0f
+        pendingScrollToPostId = null
         refresh()
     }
 
@@ -56,6 +119,7 @@ object SocialFeedCache {
         }
         this.hasMore = hasMore
         this.loading = false
+        ensureUnreadBaseline()
     }
 
     /** Requests the newest page, replacing whatever is cached. */
@@ -112,5 +176,12 @@ object SocialFeedCache {
         hasMore = false
         loading = false
         followingOnly = false
+        hashtag = null
+        savedScrollOffset = 0f
+        pendingScrollToPostId = null
+        expandedCommentPosts.clear()
+        unreadBaselineInitialized = false
+        unreadCutoffId = 0L
+        seenPostIds.clear()
     }
 }

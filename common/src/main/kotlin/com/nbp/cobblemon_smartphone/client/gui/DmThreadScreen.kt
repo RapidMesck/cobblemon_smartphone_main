@@ -450,8 +450,19 @@ class DmThreadScreen(
 
                     val tex = SocialPhotoClient.texture(photo.id)
                     if (tex != null) {
-                        bb.image(tex, pw, ph, radius = 7f, filter = HdCanvas.TextureFilter.LINEAR)
+                        bb.image(tex, pw, ph, radius = 7f, filter = HdCanvas.TextureFilter.LINEAR) {
+                            this.onClick = {
+                                playClickSound()
+                                Minecraft.getInstance().setScreen(
+                                    SocialPhotoViewerScreen(photo.id, photo.width, photo.height, this@DmThreadScreen)
+                                )
+                            }
+                            this.tooltip = lang("photo_click_zoom")
+                        }
                     } else {
+                        if (com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences.isAutoLoadSocialPhotos()) {
+                            SocialPhotoClient.queueAutoLoad(photo.id)
+                        }
                         val lbl = lang(if (SocialPhotoClient.isRequested(photo.id)) "photo_loading" else "photo_load")
                         bb.button(lbl, icon = HdIconAtlas.Icon.IMAGE, variant = ButtonNode.Variant.SURFACE, fontSize = 8.4f) {
                             onClick = {

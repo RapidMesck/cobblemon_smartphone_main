@@ -43,15 +43,28 @@ object SocialPhotoClient {
     private var captureTicks = 0
     private var captureArmed = false
     private var cameraActive = false
+    private var cameraZoom = 1.0f
     private var rightButtonWasDown = false
     private var previousHideGui = false
     private val uploadStates = mutableMapOf<UUID, Boolean?>()
     private val downloads = mutableMapOf<UUID, Download>()
     private val requested = mutableMapOf<UUID, Long>()
-    private val textures = linkedMapOf<UUID, TextureEntry>()
+    private val autoLoadQueue = ArrayDeque<UUID>()
+    private val autoLoadQueuedSet = mutableSetOf<UUID>()
+    private var lastAutoLoadAtMs = 0L
+    private val textures = LinkedHashMap<UUID, TextureEntry>(32, 0.75f, true)
     private val dimensions = mutableMapOf<UUID, Pair<Int, Int>>()
 
     fun isCameraActive(): Boolean = cameraActive || captureArmed
+
+    fun getCameraZoom(): Float = if (cameraActive || captureArmed) cameraZoom else 1.0f
+
+    fun adjustCameraZoom(scrollDeltaY: Double): Boolean {
+        if (!cameraActive) return false
+        val step = (scrollDeltaY.toFloat() * 0.25f)
+        cameraZoom = (cameraZoom + step).coerceIn(MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM)
+        return true
+    }
 
     fun beginCapture(
         color: SmartphoneColor,
@@ -64,6 +77,7 @@ object SocialPhotoClient {
         captureDraft = ComposeDraft(color, stack?.copy(), text, dmTargetUuid, dmTargetName)
         captureArmed = false
         cameraActive = true
+        cameraZoom = 1.0f
         rightButtonWasDown = client.options.keyUse.isDown
         previousHideGui = client.options.hideGui
         client.options.hideGui = true
@@ -84,12 +98,14 @@ object SocialPhotoClient {
         captureDraft = null
         captureArmed = false
         cameraActive = false
+        cameraZoom = 1.0f
         val client = Minecraft.getInstance()
         client.options.hideGui = previousHideGui
         client.setScreen(SocialComposeScreen(draft.color, draft.stack, draft.text, dmTargetUuid = draft.dmTargetUuid, dmTargetName = draft.dmTargetName))
     }
 
     fun tick() {
+        pumpAutoLoadQueue()
         val draft = captureDraft ?: return
         if (cameraActive) {
             val rightButtonDown = Minecraft.getInstance().options.keyUse.isDown
@@ -109,13 +125,35 @@ object SocialPhotoClient {
             val source = Screenshot.takeScreenshot(client.mainRenderTarget)
             val capture = resizeNativeTo720p(source)
             captureDraft = null
+            cameraZoom = 1.0f
             client.options.hideGui = previousHideGui
             processAndUpload(draft, capture)
         } catch (_: Exception) {
             captureDraft = null
+            cameraZoom = 1.0f
             client.player?.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.nbp.social.photo_failed"), true)
             client.setScreen(SocialComposeScreen(draft.color, draft.stack, draft.text, dmTargetUuid = draft.dmTargetUuid, dmTargetName = draft.dmTargetName))
             client.options.hideGui = previousHideGui
+        }
+    }
+
+    private fun pumpAutoLoadQueue() {
+        if (autoLoadQueue.isEmpty()) return
+        val client = Minecraft.getInstance()
+        if (client.player == null || client.connection == null) {
+            autoLoadQueue.clear()
+            autoLoadQueuedSet.clear()
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (now - lastAutoLoadAtMs < AUTO_LOAD_INTERVAL_MS) return
+        while (autoLoadQueue.isNotEmpty()) {
+            val next = autoLoadQueue.removeFirst()
+            autoLoadQueuedSet.remove(next)
+            if (textures.containsKey(next)) continue
+            lastAutoLoadAtMs = now
+            request(next)
+            return
         }
     }
 
@@ -161,7 +199,16 @@ object SocialPhotoClient {
         guiGraphics.fill(cx - font.width(modeHint) / 2 - 5, 12, cx + font.width(modeHint) / 2 + 5, 27, 0xB0071322.toInt())
         guiGraphics.drawString(font, modeHint, cx - font.width(modeHint) / 2, 15, OVERLAY_WHITE, false)
 
-        val hint = net.minecraft.network.chat.Component.translatable("cobblemon_smartphone.social.camera_right_click").string
+        val hint = net.minecraft.network.chat.Component.translatable(
+            "cobblemon_smartphone.social.camera_right_click"
+        ).string
+        val zoomLabel = String.format(java.util.Locale.ROOT, "%.2gx", cameraZoom)
+        val zoomHint = net.minecraft.network.chat.Component.translatable(
+            "cobblemon_smartphone.social.camera_zoom_hint",
+            zoomLabel
+        ).string
+        guiGraphics.fill(cx - font.width(zoomHint) / 2 - 5, height - 45, cx + font.width(zoomHint) / 2 + 5, height - 30, 0xB0071322.toInt())
+        guiGraphics.drawString(font, zoomHint, cx - font.width(zoomHint) / 2, height - 42, OVERLAY_WHITE, false)
         guiGraphics.fill(cx - font.width(hint) / 2 - 5, height - 27, cx + font.width(hint) / 2 + 5, height - 12, 0xB0071322.toInt())
         guiGraphics.drawString(font, hint, cx - font.width(hint) / 2, height - 24, OVERLAY_WHITE, false)
     }
@@ -303,6 +350,7 @@ object SocialPhotoClient {
 
     fun request(id: UUID) {
         if (textures.containsKey(id)) return
+        autoLoadQueuedSet.remove(id)
         val now = System.currentTimeMillis()
         if (now - (requested[id] ?: 0L) >= REQUEST_RETRY_MS) {
             requested[id] = now
@@ -310,7 +358,15 @@ object SocialPhotoClient {
         }
     }
 
-    fun isRequested(id: UUID): Boolean = requested.containsKey(id)
+    /** Queues a photo for throttled automatic download without tripping the server's per-second download cap. */
+    fun queueAutoLoad(id: UUID) {
+        if (textures.containsKey(id) || isRequested(id) || autoLoadQueuedSet.contains(id)) return
+        if (autoLoadQueue.size >= MAX_AUTO_LOAD_QUEUE) return
+        autoLoadQueuedSet.add(id)
+        autoLoadQueue.addLast(id)
+    }
+
+    fun isRequested(id: UUID): Boolean = requested.containsKey(id) || autoLoadQueuedSet.contains(id)
 
     fun acceptDownload(packet: SocialPhotoChunkPacket) {
         if (packet.totalBytes !in 1..SocialPhotoManager.MAX_BYTES || packet.data.isEmpty()) return
@@ -330,6 +386,11 @@ object SocialPhotoClient {
             runCatching { decodePreview(bytes) }
                 .onSuccess { preview ->
                     Minecraft.getInstance().execute {
+                        val mc = Minecraft.getInstance()
+                        if (mc.player == null || mc.connection == null) {
+                            preview.close()
+                            return@execute
+                        }
                         dimensions[packet.photoId] = preview.width to preview.height
                         registerTexture(packet.photoId, preview)
                     }
@@ -351,6 +412,7 @@ object SocialPhotoClient {
         captureTicks = 0
         captureArmed = false
         cameraActive = false
+        cameraZoom = 1.0f
         rightButtonWasDown = false
         if (wasCamera) {
             runCatching { Minecraft.getInstance().options.hideGui = previousHideGui }
@@ -358,6 +420,9 @@ object SocialPhotoClient {
         uploadStates.clear()
         downloads.clear()
         requested.clear()
+        autoLoadQueue.clear()
+        autoLoadQueuedSet.clear()
+        lastAutoLoadAtMs = 0L
         dimensions.clear()
         textures.keys.toList().forEach { releaseTexture(it) }
     }
@@ -381,8 +446,12 @@ object SocialPhotoClient {
         Minecraft.getInstance().textureManager.release(entry.location)
     }
 
-    private const val MAX_TEXTURES = 4
-    private const val PREVIEW_MAX_DIMENSION = 640
+    private const val MAX_TEXTURES = 24
+    private const val PREVIEW_MAX_DIMENSION = 1280
     private const val REQUEST_RETRY_MS = 1_500L
+    private const val AUTO_LOAD_INTERVAL_MS = 300L
+    private const val MAX_AUTO_LOAD_QUEUE = 24
+    private const val MIN_CAMERA_ZOOM = 1.0f
+    private const val MAX_CAMERA_ZOOM = 4.0f
     private const val OVERLAY_WHITE = 0xFFFFFFFF.toInt()
 }
