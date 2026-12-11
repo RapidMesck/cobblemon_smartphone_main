@@ -454,7 +454,7 @@ class DmThreadScreen(
                             this.onClick = {
                                 playClickSound()
                                 Minecraft.getInstance().setScreen(
-                                    SocialPhotoViewerScreen(photo.id, photo.width, photo.height, this@DmThreadScreen)
+                                    SocialPhotoViewerScreen(color, smartphoneStack, photo.id, photo.width, photo.height, this@DmThreadScreen)
                                 )
                             }
                             this.tooltip = lang("photo_click_zoom")

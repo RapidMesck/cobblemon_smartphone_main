@@ -144,7 +144,7 @@ class SocialPostDetailScreen(
                 },
                 onPhotoClick = { photoId, w, h ->
                     playClickSound()
-                    Minecraft.getInstance().setScreen(SocialPhotoViewerScreen(photoId, w, h, this@SocialPostDetailScreen))
+                    Minecraft.getInstance().setScreen(SocialPhotoViewerScreen(color, smartphoneStack, photoId, w, h, this@SocialPostDetailScreen))
                 }
             )
 

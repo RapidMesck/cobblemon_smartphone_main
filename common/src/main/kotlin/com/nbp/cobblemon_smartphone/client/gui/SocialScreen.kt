@@ -430,7 +430,7 @@ class SocialScreen(
                 onPhotoClick = { photoId, w, h ->
                     playClickSound()
                     SocialFeedCache.savedScrollOffset = stateStore.scroll("social_main_scroll_FEED").offset
-                    Minecraft.getInstance().setScreen(SocialPhotoViewerScreen(photoId, w, h, this))
+                    Minecraft.getInstance().setScreen(SocialPhotoViewerScreen(color, smartphoneStack, photoId, w, h, this))
                 },
                 inlineCommentsExpanded = inlineExpanded,
                 onToggleInlineComments = {
