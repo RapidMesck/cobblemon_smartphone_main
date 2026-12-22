@@ -96,6 +96,8 @@ class SmartphoneConfig {
         val enableCalculator: Boolean = true
         val enableNotes: Boolean = true
         val enableCalendar: Boolean = true
+        val enableTmCloud: Boolean = true
+        val enableTmMachine: Boolean = true
         val enableAppStore: Boolean = true
     }
 

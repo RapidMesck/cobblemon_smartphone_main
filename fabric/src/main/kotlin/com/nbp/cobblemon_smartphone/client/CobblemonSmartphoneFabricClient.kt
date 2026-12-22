@@ -148,6 +148,7 @@ class CobblemonSmartphoneFabricClient : ClientModInitializer {
             SocialClientSession.clear()
             com.nbp.cobblemon_smartphone.client.CalendarClientState.clear()
             com.nbp.cobblemon_smartphone.client.NotesClientState.clear()
+            com.nbp.cobblemon_smartphone.client.TmCloudClientState.clear()
             GpsClientState.reset()
             StructureCompassClientState.reset()
             RotomTrackerClientState.reset()

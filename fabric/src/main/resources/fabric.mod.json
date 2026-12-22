@@ -39,7 +39,7 @@
     "java": ">=21",
     "fabric-api": "*",
     "fabric-language-kotlin": "*",
-    "cobblemon": ">=1.6.0"
+    "cobblemon": ">=1.8.0"
   },
   "suggests": {
     "trinkets": ">=3.10.0",

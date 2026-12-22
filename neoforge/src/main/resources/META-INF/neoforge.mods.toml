@@ -27,7 +27,7 @@ side = "BOTH"
 [[dependencies.cobblemon_smartphone]]
 modId = "cobblemon"
 type = "required"
-versionRange = "[1.6.0,)"
+versionRange = "[1.8.0,)"
 ordering = "AFTER"
 side = "BOTH"
 

@@ -306,12 +306,14 @@ class HdCanvas(
             val font = Minecraft.getInstance().font
             val dpScale = HdTextLayout.pixelFontDpScale(sizeDp, viewport.scale)
             val mcScale = viewport.toMcGuiScale(dpScale)
+            val lineH = HdTextLayout.lineHeightDp(sizeDp, weight, viewport.scale, fontId)
+            val pixelYOffset = ((lineH - 7f * dpScale) * 0.5f).coerceAtLeast(0f)
             if (!HdTextLayout.containsColorEmoji(text)) {
                 HdBatch.flush()
                 val pose = gg.pose()
                 pose.pushPose()
                 val snappedX = kotlin.math.floor(viewport.toPhysX(x).toDouble()).toFloat() / viewport.guiScale.toFloat()
-                val snappedY = kotlin.math.floor(viewport.toPhysY(y + sizeDp * 0.08f).toDouble()).toFloat() / viewport.guiScale.toFloat()
+                val snappedY = kotlin.math.floor(viewport.toPhysY(y + pixelYOffset).toDouble()).toFloat() / viewport.guiScale.toFloat()
                 pose.translate(snappedX, snappedY, 0f)
                 pose.scale(mcScale, mcScale, 1f)
                 gg.drawString(font, text, 0, 0, color, false)
@@ -322,7 +324,6 @@ class HdCanvas(
 
             // Mixed pixel text + full-color Twemoji glyphs
             val emojiPx = HdTextLayout.resolvePixelSize(sizeDp, viewport.scale)
-            val lineH = HdTextLayout.lineHeightDp(sizeDp, weight, viewport.scale, fontId)
             val baselinePhysY = viewport.toPhysY(y + lineH * 0.78f)
             val alpha = (color ushr 24) and 0xFF
             var penDpX = x
@@ -336,7 +337,7 @@ class HdCanvas(
                 val pose = gg.pose()
                 pose.pushPose()
                 val snappedX = kotlin.math.floor(viewport.toPhysX(penDpX).toDouble()).toFloat() / viewport.guiScale.toFloat()
-                val snappedY = kotlin.math.floor(viewport.toPhysY(y + sizeDp * 0.08f).toDouble()).toFloat() / viewport.guiScale.toFloat()
+                val snappedY = kotlin.math.floor(viewport.toPhysY(y + pixelYOffset).toDouble()).toFloat() / viewport.guiScale.toFloat()
                 pose.translate(snappedX, snappedY, 0f)
                 pose.scale(mcScale, mcScale, 1f)
                 gg.drawString(font, segment, 0, 0, color, false)

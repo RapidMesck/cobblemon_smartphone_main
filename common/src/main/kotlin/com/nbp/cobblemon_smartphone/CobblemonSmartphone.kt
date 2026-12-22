@@ -23,6 +23,8 @@ import com.nbp.cobblemon_smartphone.actions.PokedexAction
 import com.nbp.cobblemon_smartphone.actions.RotomAppAction
 import com.nbp.cobblemon_smartphone.actions.SocialAction
 import com.nbp.cobblemon_smartphone.actions.StructureCompassAction
+import com.nbp.cobblemon_smartphone.actions.TmCloudAction
+import com.nbp.cobblemon_smartphone.actions.TmMachineAction
 import com.nbp.cobblemon_smartphone.api.SmartphoneActionRegistry
 import com.nbp.cobblemon_smartphone.api.SmartphoneStorageLinkRegistry
 import com.nbp.cobblemon_smartphone.compat.tomsstorage.TomsStorageLink
@@ -75,6 +77,8 @@ object CobblemonSmartphone {
         SmartphoneActionRegistry.register(CalculatorAction)
         SmartphoneActionRegistry.register(NotesAction)
         SmartphoneActionRegistry.register(CalendarAction)
+        SmartphoneActionRegistry.register(TmCloudAction)
+        SmartphoneActionRegistry.register(TmMachineAction)
         SmartphoneActionRegistry.register(AppStoreAction)
     }
 

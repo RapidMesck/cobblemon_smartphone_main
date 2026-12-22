@@ -138,6 +138,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.cancelForPlayer(player.uuid)
             com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenExecutor.onPlayerDisconnect(player.uuid)
             com.nbp.cobblemon_smartphone.network.handler.ExecuteDatapackActionHandler.onPlayerDisconnect(player.uuid)
+            com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.onPlayerDisconnect(player.uuid)
         }
         ServerLifecycleEvents.SERVER_STOPPING.register { _ ->
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.clearAll()
@@ -147,6 +148,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.clearAll()
             com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenExecutor.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.ExecuteDatapackActionHandler.clearAll()
+            com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.clearAll()
         }
         // Fabric API has no generic "container closed" event, so a per-tick poll (see
         // TomsStorageRemoteSession.tick) is what closes out the remote-access bypass once the
@@ -156,6 +158,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             TomsStorageRemoteSession.tick(server)
             ElectricPokemonCharger.tick(server)
             RotomServerManager.tick(server)
+            com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.tick(server)
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.tick(server)
         }
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register { server, _, success ->

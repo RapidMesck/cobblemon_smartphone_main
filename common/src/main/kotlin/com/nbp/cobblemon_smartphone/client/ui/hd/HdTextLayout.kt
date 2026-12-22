@@ -237,7 +237,7 @@ object HdTextLayout {
     ): Float {
         if (activeStyle == HdUiStyle.PIXEL) {
             val dpScale = pixelFontDpScale(fontSizeDp, viewportScale)
-            return maxOf(fontSizeDp * 1.12f, 9f * dpScale + 1.5f)
+            return 9f * dpScale + 1.0f
         }
         val px = resolvePixelSize(fontSizeDp, viewportScale)
         val m = metrics(weight, px, fontId)

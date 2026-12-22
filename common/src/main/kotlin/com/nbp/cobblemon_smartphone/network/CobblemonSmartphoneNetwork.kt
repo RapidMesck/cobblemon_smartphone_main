@@ -376,6 +376,20 @@ object CobblemonSmartphoneNetwork {
         list.add(PacketRegisterInfo(SyncNotesPacket.ID, SyncNotesPacket::decode, SyncNotesHandler))
         list.add(PacketRegisterInfo(SyncPersonalCalendarPacket.ID, SyncPersonalCalendarPacket::decode, SyncPersonalCalendarHandler))
         list.add(PacketRegisterInfo(SyncServerCalendarPacket.ID, SyncServerCalendarPacket::decode, SyncServerCalendarHandler))
+        list.add(
+            PacketRegisterInfo(
+                com.nbp.cobblemon_smartphone.network.packet.SyncTmCloudPacket.ID,
+                com.nbp.cobblemon_smartphone.network.packet.SyncTmCloudPacket::decode,
+                com.nbp.cobblemon_smartphone.network.handler.SyncTmCloudHandler
+            )
+        )
+        list.add(
+            PacketRegisterInfo(
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudTeachResultPacket.ID,
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudTeachResultPacket::decode,
+                com.nbp.cobblemon_smartphone.network.handler.TmCloudTeachResultHandler
+            )
+        )
 
         return list
     }
@@ -589,6 +603,41 @@ object CobblemonSmartphoneNetwork {
         list.add(PacketRegisterInfo(SavePersonalCalendarPacket.ID, SavePersonalCalendarPacket::decode, SavePersonalCalendarHandler))
         list.add(PacketRegisterInfo(UpsertServerCalendarEventPacket.ID, UpsertServerCalendarEventPacket::decode, UpsertServerCalendarEventHandler))
         list.add(PacketRegisterInfo(DeleteServerCalendarEventPacket.ID, DeleteServerCalendarEventPacket::decode, DeleteServerCalendarEventHandler))
+        list.add(
+            PacketRegisterInfo(
+                com.nbp.cobblemon_smartphone.network.packet.OpenTmMachinePacket.ID,
+                com.nbp.cobblemon_smartphone.network.packet.OpenTmMachinePacket::decode,
+                com.nbp.cobblemon_smartphone.network.handler.OpenTmMachineHandler
+            )
+        )
+        list.add(
+            PacketRegisterInfo(
+                com.nbp.cobblemon_smartphone.network.packet.RequestTmCloudSyncPacket.ID,
+                com.nbp.cobblemon_smartphone.network.packet.RequestTmCloudSyncPacket::decode,
+                com.nbp.cobblemon_smartphone.network.handler.RequestTmCloudSyncHandler
+            )
+        )
+        list.add(
+            PacketRegisterInfo(
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudDepositPacket.ID,
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudDepositPacket::decode,
+                com.nbp.cobblemon_smartphone.network.handler.TmCloudDepositHandler
+            )
+        )
+        list.add(
+            PacketRegisterInfo(
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudWithdrawPacket.ID,
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudWithdrawPacket::decode,
+                com.nbp.cobblemon_smartphone.network.handler.TmCloudWithdrawHandler
+            )
+        )
+        list.add(
+            PacketRegisterInfo(
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudTeachPacket.ID,
+                com.nbp.cobblemon_smartphone.network.packet.TmCloudTeachPacket::decode,
+                com.nbp.cobblemon_smartphone.network.handler.TmCloudTeachHandler
+            )
+        )
 
         return list
     }
