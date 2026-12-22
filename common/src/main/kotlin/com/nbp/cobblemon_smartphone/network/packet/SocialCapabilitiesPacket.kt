@@ -3,6 +3,7 @@ package com.nbp.cobblemon_smartphone.network.packet
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.client.social.SocialClientSession
 import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatBridge
+import com.nbp.cobblemon_smartphone.social.CallGroupType
 import com.nbp.cobblemon_smartphone.util.smartphoneResource
 import net.minecraft.network.RegistryFriendlyByteBuf
 
@@ -23,7 +24,12 @@ class SocialCapabilitiesPacket(
                 postCooldownSeconds = buffer.readVarInt(),
                 messageCooldownSeconds = buffer.readVarInt(),
                 threadPageSize = buffer.readVarInt(),
-                allowCustomDisplayNames = buffer.readBoolean()
+                allowCustomDisplayNames = buffer.readBoolean(),
+                defaultCallGroupType = if (buffer.isReadable) {
+                    CallGroupType.byOrdinal(buffer.readVarInt())
+                } else {
+                    CallGroupType.NORMAL
+                }
             )
         )
 
@@ -40,7 +46,8 @@ class SocialCapabilitiesPacket(
                     postCooldownSeconds = config.cooldowns.socialPost.coerceAtLeast(0),
                     messageCooldownSeconds = config.cooldowns.socialMessage.coerceAtLeast(0),
                     threadPageSize = config.social.threadPageSize.coerceIn(1, 100),
-                    allowCustomDisplayNames = config.social.allowCustomDisplayNames
+                    allowCustomDisplayNames = config.social.allowCustomDisplayNames,
+                    defaultCallGroupType = CallGroupType.fromConfig(config.social.callGroupType)
                 )
             )
         }
@@ -60,6 +67,7 @@ class SocialCapabilitiesPacket(
             buffer.writeVarInt(messageCooldownSeconds)
             buffer.writeVarInt(threadPageSize)
             buffer.writeBoolean(allowCustomDisplayNames)
+            buffer.writeVarInt(defaultCallGroupType.ordinal)
         }
     }
 }

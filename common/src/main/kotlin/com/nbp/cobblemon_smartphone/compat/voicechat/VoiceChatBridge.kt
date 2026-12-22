@@ -18,6 +18,7 @@ object VoiceChatBridge {
      * no SVC types in its signature; [VoiceChatCalls] casts it.
      */
     @JvmStatic
+    @Volatile
     var serverApi: Any? = null
         private set
 

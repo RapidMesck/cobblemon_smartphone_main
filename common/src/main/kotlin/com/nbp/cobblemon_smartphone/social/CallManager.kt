@@ -5,6 +5,7 @@ import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatBridge
 import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatCalls
 import com.nbp.cobblemon_smartphone.network.packet.CallStatePacket
 import com.nbp.cobblemon_smartphone.network.packet.CallOfflinePacket
+import com.nbp.cobblemon_smartphone.network.packet.SocialCapabilitiesPacket
 import com.nbp.cobblemon_smartphone.network.SocialRequestLimiter
 import com.nbp.cobblemon_smartphone.util.MutedPlayersStorage
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
@@ -29,6 +30,7 @@ object CallManager {
         val callee: UUID,
         val callerName: String,
         val calleeName: String,
+        val groupType: CallGroupType,
         val startedAt: Long = System.currentTimeMillis()
     ) {
         var accepted = false
@@ -36,6 +38,7 @@ object CallManager {
     }
 
     private val sessions = mutableMapOf<UUID, Session>()
+    private var lastVoiceAvailable: Boolean? = null
 
     fun start(server: MinecraftServer, caller: ServerPlayer, calleeUuid: UUID) {
         if (!CobblemonSmartphone.config.features.enableCalls || !VoiceChatBridge.isAvailable()) {
@@ -81,7 +84,9 @@ object CallManager {
         val allowCustom = CobblemonSmartphone.config.social.allowCustomDisplayNames
         val callerDisplay = data.resolveDisplayName(caller.uuid, caller.gameProfile.name, allowCustom)
         val calleeDisplay = data.resolveDisplayName(calleeUuid, callee.gameProfile.name, allowCustom)
-        val session = Session(caller.uuid, calleeUuid, callerDisplay, calleeDisplay)
+        val serverDefaultGroupType = CallGroupType.fromConfig(CobblemonSmartphone.config.social.callGroupType)
+        val groupType = SocialMuteStorage.readPrefs(caller).effectiveCallGroupType(serverDefaultGroupType)
+        val session = Session(caller.uuid, calleeUuid, callerDisplay, calleeDisplay, groupType)
         sessions[caller.uuid] = session
         sessions[calleeUuid] = session
 
@@ -95,12 +100,12 @@ object CallManager {
         if (session.callee != callee.uuid || session.accepted) return
 
         val caller = server.playerList.getPlayer(session.caller)
-        if (caller == null) {
+        if (caller == null || !VoiceChatBridge.isAvailable()) {
             endSession(server, session)
             return
         }
 
-        val group = VoiceChatCalls.startGroup(caller, callee)
+        val group = VoiceChatCalls.startGroup(caller, callee, session.groupType)
         if (group == null) {
             caller.err("message.nbp.social.call_not_connected")
             endSession(server, session)
@@ -127,11 +132,25 @@ object CallManager {
 
     /** Server-authoritative ring timeout; clients only mirror it for responsive presentation. */
     fun tick(server: MinecraftServer) {
+        // Re-sync capabilities if Simple Voice Chat becomes available/unavailable after players
+        // have already joined (e.g., opening a singleplayer world to LAN).
+        val voiceAvailable = VoiceChatBridge.isAvailable()
+        if (lastVoiceAvailable != null && lastVoiceAvailable != voiceAvailable) {
+            val packet = SocialCapabilitiesPacket.fromServerConfig()
+            server.playerList.players.forEach { packet.sendToPlayer(it) }
+        }
+        lastVoiceAvailable = voiceAvailable
+
         val timeoutMs = CobblemonSmartphone.config.social.callRingTimeoutSeconds.coerceIn(5, 300) * 1_000L
         val now = System.currentTimeMillis()
         sessions.values.toSet()
             .filter { !it.accepted && now - it.startedAt >= timeoutMs }
             .forEach { endSession(server, it) }
+    }
+
+    fun clearAll() {
+        sessions.clear()
+        lastVoiceAvailable = null
     }
 
     private fun endSession(server: MinecraftServer, session: Session) {
@@ -142,7 +161,9 @@ object CallManager {
         val calleePlayer = server.playerList.getPlayer(session.callee)
 
         session.group?.let { active ->
-            VoiceChatCalls.endGroup(active, listOfNotNull(callerPlayer, calleePlayer))
+            if (VoiceChatBridge.isAvailable()) {
+                VoiceChatCalls.endGroup(active, listOfNotNull(callerPlayer, calleePlayer))
+            }
         }
 
         callerPlayer?.let { push(it, CallStatus.IDLE, session.callee, session.calleeName) }

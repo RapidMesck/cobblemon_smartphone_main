@@ -1,5 +1,7 @@
 package com.nbp.cobblemon_smartphone.client.social
 
+import com.nbp.cobblemon_smartphone.social.CallGroupType
+
 /** Server-provided Social rules plus lifecycle cleanup for client-only presentation state. */
 object SocialClientSession {
     data class Capabilities(
@@ -12,7 +14,8 @@ object SocialClientSession {
         val postCooldownSeconds: Int = 30,
         val messageCooldownSeconds: Int = 1,
         val threadPageSize: Int = 30,
-        val allowCustomDisplayNames: Boolean = true
+        val allowCustomDisplayNames: Boolean = true,
+        val defaultCallGroupType: CallGroupType = CallGroupType.NORMAL
     )
 
     var capabilities = Capabilities()

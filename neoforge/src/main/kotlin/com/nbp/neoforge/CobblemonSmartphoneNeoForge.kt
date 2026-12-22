@@ -150,6 +150,7 @@ class CobblemonSmartphoneNeoForge : Implementation {
             com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.onPlayerDisconnect(player.uuid)
         }
         NeoForge.EVENT_BUS.addListener<net.neoforged.neoforge.event.server.ServerStoppingEvent> { _ ->
+            CallManager.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.clearAll()
             RotomServerManager.clearAll()

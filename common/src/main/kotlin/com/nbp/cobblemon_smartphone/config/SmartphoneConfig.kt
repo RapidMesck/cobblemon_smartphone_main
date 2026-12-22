@@ -49,6 +49,8 @@ class SmartphoneConfig {
         val messagePageSize: Int = 30
         val threadPageSize: Int = 30
         val callRingTimeoutSeconds: Int = 30
+        /** Default Simple Voice Chat group type for smartphone calls: "normal", "open", or "isolated". */
+        val callGroupType: String = "normal"
         val maxCommentsPerPost: Int = 100
         val maxCommentLength: Int = 200
         val enableRemoteBattle: Boolean = true

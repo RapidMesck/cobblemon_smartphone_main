@@ -4,6 +4,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.canDeletePost
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.lang
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.relativeTime
+import com.nbp.cobblemon_smartphone.client.social.SocialClientSession
 import com.nbp.cobblemon_smartphone.client.social.SocialCommentCache
 import com.nbp.cobblemon_smartphone.client.social.SocialDmCache
 import com.nbp.cobblemon_smartphone.client.social.SocialFeedCache
@@ -23,12 +24,15 @@ import com.nbp.cobblemon_smartphone.client.ui.hd.HdSizeSpec
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdTextLayout
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences
 import com.nbp.cobblemon_smartphone.client.ui.hd.ScrollViewNode
+import com.nbp.cobblemon_smartphone.client.ui.hd.SegmentedControlNode
+import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatBridge
 import com.nbp.cobblemon_smartphone.item.SmartphoneColor
 import com.nbp.cobblemon_smartphone.network.packet.DeletePostPacket
 import com.nbp.cobblemon_smartphone.network.packet.LikePostPacket
 import com.nbp.cobblemon_smartphone.network.packet.ReportContentPacket
 import com.nbp.cobblemon_smartphone.network.packet.SaveSocialMutePacket
 import com.nbp.cobblemon_smartphone.network.packet.VotePollPacket
+import com.nbp.cobblemon_smartphone.social.CallGroupType
 import com.nbp.cobblemon_smartphone.social.ReportTargetType
 import com.nbp.cobblemon_smartphone.social.SocialNotificationPrefs
 import com.nbp.cobblemon_smartphone.social.SocialNotificationType
@@ -726,6 +730,54 @@ class SocialScreen(
                 enabled = !prefs.doNotDisturb,
                 onToggle = { v -> save { it.copy(calls = v) } }
             )
+            if (VoiceChatBridge.isModPresent && SocialClientSession.capabilities.callsEnabled) {
+                card.divider(thickness = 0.6f, color = HdColorSpec.Token("primary_border", 0.35f))
+                val effectiveGroupType = prefs.effectiveCallGroupType(SocialClientSession.capabilities.defaultCallGroupType)
+                card.column(gap = 5f, width = HdSizeSpec.Fill) { col ->
+                    col.row(gap = 8f, crossAlign = HdAlign.CENTER, width = HdSizeSpec.Fill) { row ->
+                        row.stack(
+                            hAlign = HdAlign.CENTER,
+                            vAlign = HdAlign.CENTER,
+                            width = HdSizeSpec.Fixed(22f),
+                            height = HdSizeSpec.Fixed(22f)
+                        ) { ic ->
+                            background = HdBackground(
+                                color = HdColorSpec.Token("primary", 0.13f),
+                                radius = 11f
+                            )
+                            ic.icon(HdIconAtlas.Icon.PHONE, size = 11f, color = HdColorSpec.Token("primary"))
+                        }
+                        row.column(gap = 1f, width = HdSizeSpec.Weight(1f)) { txt ->
+                            txt.text(
+                                lang("call_group_type"),
+                                size = 9.2f,
+                                weight = HdTextLayout.Weight.BOLD,
+                                color = HdColorSpec.Token("text_dark")
+                            )
+                            txt.text(
+                                lang("call_group_type_${effectiveGroupType.id}_desc"),
+                                size = 7.4f,
+                                color = HdColorSpec.Token("text_dark_muted"),
+                                wrap = true
+                            ) { width = HdSizeSpec.Fill }
+                        }
+                    }
+                    col.segmentedControl(
+                        options = listOf(
+                            SegmentedControlNode.Option(CallGroupType.NORMAL.id, lang("call_group_type_normal")),
+                            SegmentedControlNode.Option(CallGroupType.OPEN.id, lang("call_group_type_open")),
+                            SegmentedControlNode.Option(CallGroupType.ISOLATED.id, lang("call_group_type_isolated"))
+                        ),
+                        selectedId = effectiveGroupType.id,
+                        onSelect = { id ->
+                            val chosen = CallGroupType.fromConfig(id)
+                            if (chosen != effectiveGroupType) {
+                                save { it.copy(callGroupType = chosen) }
+                            }
+                        }
+                    )
+                }
+            }
         }
 
         // Section 3: Social Interactions

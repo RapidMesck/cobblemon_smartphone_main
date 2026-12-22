@@ -141,6 +141,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.onPlayerDisconnect(player.uuid)
         }
         ServerLifecycleEvents.SERVER_STOPPING.register { _ ->
+            CallManager.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.clearAll()
             RotomServerManager.clearAll()
