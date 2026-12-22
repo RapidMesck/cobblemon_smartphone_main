@@ -9,6 +9,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
 import com.cobblemon.mod.common.item.components.TMMoveComponent
 import com.cobblemon.mod.common.pokemon.Pokemon
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
+import com.nbp.cobblemon_smartphone.actions.TmMachineAction
 import com.nbp.cobblemon_smartphone.client.TmCloudClientState
 import com.nbp.cobblemon_smartphone.client.ui.hd.ButtonNode
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdAlign
@@ -188,7 +189,7 @@ class TmCloudScreen(
                 }
             }
         ) { hb ->
-            if (CobblemonSmartphone.config.features.enableTmMachine) {
+            if (TmMachineAction.isEnabled()) {
                 hb.button(
                     label = tr("cobblemon_smartphone.tm_cloud.open_machine"),
                     icon = HdIconAtlas.Icon.SPARKLES,

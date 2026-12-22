@@ -11,6 +11,8 @@ import com.cobblemon.mod.common.item.components.TMMoveComponent
 import com.cobblemon.mod.common.util.isInBattle
 import com.cobblemon.mod.common.util.party
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
+import com.nbp.cobblemon_smartphone.actions.TmCloudAction
+import com.nbp.cobblemon_smartphone.actions.TmMachineAction
 import com.nbp.cobblemon_smartphone.client.TmCloudClientState
 import com.nbp.cobblemon_smartphone.energy.SmartphoneEnergyHelper
 import com.nbp.cobblemon_smartphone.network.packet.OpenTmMachinePacket
@@ -29,16 +31,23 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.item.ItemStack
 
-private fun canUseSmartphoneInventory(player: ServerPlayer): Boolean {
+private fun canUseTmCloud(player: ServerPlayer): Boolean {
     if (!player.isAlive || player.isDeadOrDying || player.isSpectator) return false
-    return SmartphoneHelper.getSmartphone(player) != null
+    if (SmartphoneHelper.getSmartphone(player) == null) return false
+    return SmartphoneHelper.hasUpgradeOnAnySmartphone(player, TmCloudAction.UPGRADE_NBT_KEY, TmCloudAction.id)
+}
+
+private fun canUseTmMachine(player: ServerPlayer): Boolean {
+    if (!player.isAlive || player.isDeadOrDying || player.isSpectator) return false
+    if (SmartphoneHelper.getSmartphone(player) == null) return false
+    return SmartphoneHelper.hasUpgradeOnAnySmartphone(player, TmMachineAction.UPGRADE_NBT_KEY, TmMachineAction.id)
 }
 
 object OpenTmMachineHandler : ServerNetworkPacketHandler<OpenTmMachinePacket> {
     override fun handle(packet: OpenTmMachinePacket, server: MinecraftServer, player: ServerPlayer) {
         server.execute {
             if (!CobblemonSmartphone.config.features.enableTmMachine) return@execute
-            if (!canUseSmartphoneInventory(player)) return@execute
+            if (!canUseTmMachine(player)) return@execute
             if (!SmartphoneEnergyHelper.checkAndConsumeEnergy(player, "cobblemon_smartphone:tm_machine")) return@execute
             TmMachineRemoteSession.open(player)
         }
@@ -50,6 +59,7 @@ object RequestTmCloudSyncHandler : ServerNetworkPacketHandler<RequestTmCloudSync
         server.execute {
             if (!CobblemonSmartphone.config.features.enableTmCloud) return@execute
             if (SmartphoneHelper.getSmartphone(player) == null) return@execute
+            if (!SmartphoneHelper.hasUpgradeOnAnySmartphone(player, TmCloudAction.UPGRADE_NBT_KEY, TmCloudAction.id)) return@execute
             SyncTmCloudPacket.fromData(player).sendToPlayer(player)
         }
     }
@@ -67,7 +77,7 @@ object TmCloudDepositHandler : ServerNetworkPacketHandler<TmCloudDepositPacket> 
     override fun handle(packet: TmCloudDepositPacket, server: MinecraftServer, player: ServerPlayer) {
         server.execute {
             if (!CobblemonSmartphone.config.features.enableTmCloud) return@execute
-            if (!canUseSmartphoneInventory(player)) return@execute
+            if (!canUseTmCloud(player)) return@execute
             val data = TmCloudSavedData.get(server)
             val inv = player.inventory
             var changed = false
@@ -153,7 +163,7 @@ object TmCloudWithdrawHandler : ServerNetworkPacketHandler<TmCloudWithdrawPacket
     override fun handle(packet: TmCloudWithdrawPacket, server: MinecraftServer, player: ServerPlayer) {
         server.execute {
             if (!CobblemonSmartphone.config.features.enableTmCloud) return@execute
-            if (!canUseSmartphoneInventory(player)) return@execute
+            if (!canUseTmCloud(player)) return@execute
             val data = TmCloudSavedData.get(server)
             val requestCount = packet.count.coerceIn(1, 64)
 
@@ -210,7 +220,7 @@ object TmCloudTeachHandler : ServerNetworkPacketHandler<TmCloudTeachPacket> {
     override fun handle(packet: TmCloudTeachPacket, server: MinecraftServer, player: ServerPlayer) {
         server.execute {
             if (!CobblemonSmartphone.config.features.enableTmCloud) return@execute
-            if (!canUseSmartphoneInventory(player)) return@execute
+            if (!canUseTmCloud(player)) return@execute
 
             val moveKey = TmCloudSavedData.normalizeMove(packet.moveName)
             val moveTemplate = Moves.getByName(moveKey) ?: return@execute

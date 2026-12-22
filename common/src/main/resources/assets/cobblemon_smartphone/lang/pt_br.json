@@ -36,6 +36,8 @@
   "cobblemon_smartphone.app_store.desc.upgrade_pokenav": "Acesse o PokeNav do Cobblenav direto no celular.",
   "cobblemon_smartphone.app_store.desc.upgrade_refinedstorage": "Acesse sua grade vinculada do Refined Storage.",
   "cobblemon_smartphone.app_store.desc.upgrade_structure_compass": "Encontre estruturas próximas com bússola.",
+  "cobblemon_smartphone.app_store.desc.upgrade_tm_cloud": "Guarde TMs e TMs em Branco na nuvem e ensine golpes ao seu time.",
+  "cobblemon_smartphone.app_store.desc.upgrade_tm_machine": "Gravador de TM portátil para criar discos em qualquer lugar.",
   "cobblemon_smartphone.app_store.desc.upgrade_toms_storage": "Acesse seu terminal vinculado do Tom's Storage.",
   "cobblemon_smartphone.app_store.desc.upgrade_waystone": "Teleporte-se remotamente usando Waystones.",
   "cobblemon_smartphone.app_store.empty.all": "Nenhum app disponível",
@@ -1033,6 +1035,8 @@
   "upgrade.cobblemon_smartphone.upgrade_pokenav": "Atualização: PokeNav",
   "upgrade.cobblemon_smartphone.upgrade_refinedstorage": "Upgrade: Refined Storage",
   "upgrade.cobblemon_smartphone.upgrade_structure_compass": "Upgrade: Bússola de Estruturas",
+  "upgrade.cobblemon_smartphone.upgrade_tm_cloud": "Upgrade: Nuvem de TMs",
+  "upgrade.cobblemon_smartphone.upgrade_tm_machine": "Upgrade: Gravador de TM",
   "upgrade.cobblemon_smartphone.upgrade_toms_storage": "Upgrade: Tom's Storage",
   "upgrade.cobblemon_smartphone.upgrade_waystone": "Atualização: Waystone"
 }

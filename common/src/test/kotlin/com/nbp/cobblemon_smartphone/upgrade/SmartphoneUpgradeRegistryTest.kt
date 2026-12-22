@@ -22,6 +22,8 @@ class SmartphoneUpgradeRegistryTest {
         assertTrue("upgrade_crafting" in appKeys)
         assertTrue("upgrade_gps" in appKeys)
         assertTrue("upgrade_structure_compass" in appKeys)
+        assertTrue("upgrade_tm_cloud" in appKeys)
+        assertTrue("upgrade_tm_machine" in appKeys)
         assertTrue("upgrade_pokenav" in appKeys)
         assertTrue("upgrade_fishingnav" in appKeys)
         assertTrue("upgrade_waystone" in appKeys)
@@ -50,6 +52,8 @@ class SmartphoneUpgradeRegistryTest {
             "sd_card_crafting.json" to "upgrade_crafting",
             "sd_card_gps.json" to "upgrade_gps",
             "sd_card_structure_compass.json" to "upgrade_structure_compass",
+            "sd_card_tm_cloud.json" to "upgrade_tm_cloud",
+            "sd_card_tm_machine.json" to "upgrade_tm_machine",
             "sd_card_pokenav.json" to "upgrade_pokenav",
             "sd_card_fishingnav.json" to "upgrade_fishingnav",
             "sd_card_waystone.json" to "upgrade_waystone",

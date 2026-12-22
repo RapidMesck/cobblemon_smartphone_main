@@ -132,6 +132,24 @@ object CobblemonSmartphone {
         )
         SmartphoneUpgradeRegistry.register(
             SmartphoneUpgrade(
+                id = TmCloudAction.UPGRADE_NBT_KEY,
+                nbtKey = TmCloudAction.UPGRADE_NBT_KEY,
+                isAppUpgrade = true,
+                actionId = TmCloudAction.id,
+                accentColor = 0x29B6F6
+            )
+        )
+        SmartphoneUpgradeRegistry.register(
+            SmartphoneUpgrade(
+                id = TmMachineAction.UPGRADE_NBT_KEY,
+                nbtKey = TmMachineAction.UPGRADE_NBT_KEY,
+                isAppUpgrade = true,
+                actionId = TmMachineAction.id,
+                accentColor = 0x5C6BC0
+            )
+        )
+        SmartphoneUpgradeRegistry.register(
+            SmartphoneUpgrade(
                 id = "upgrade_waystone",
                 nbtKey = "upgrade_waystone",
                 requiredModId = "waystones",

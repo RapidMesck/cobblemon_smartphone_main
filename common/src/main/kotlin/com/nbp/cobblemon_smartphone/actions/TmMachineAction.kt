@@ -4,10 +4,13 @@ import com.cobblemon.mod.common.CobblemonSounds
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.api.SmartphoneAction
 import com.nbp.cobblemon_smartphone.network.packet.OpenTmMachinePacket
+import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.ResourceLocation
 
 object TmMachineAction : SmartphoneAction {
+    const val UPGRADE_NBT_KEY = "upgrade_tm_machine"
+
     override val id = "${CobblemonSmartphone.ID}:tm_machine"
     override val texture = ResourceLocation.fromNamespaceAndPath(
         CobblemonSmartphone.ID,
@@ -30,6 +33,8 @@ object TmMachineAction : SmartphoneAction {
     }
 
     override fun isEnabled(): Boolean {
-        return CobblemonSmartphone.config.features.enableTmMachine
+        if (!CobblemonSmartphone.config.features.enableTmMachine) return false
+        val player = Minecraft.getInstance().player ?: return false
+        return SmartphoneHelper.satisfiesUpgradeRequirement(player, UPGRADE_NBT_KEY, id)
     }
 }

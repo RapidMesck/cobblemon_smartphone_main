@@ -36,6 +36,8 @@
   "cobblemon_smartphone.app_store.desc.upgrade_pokenav": "Access Cobblenav PokeNav directly on your phone.",
   "cobblemon_smartphone.app_store.desc.upgrade_refinedstorage": "Access your linked Refined Storage grid.",
   "cobblemon_smartphone.app_store.desc.upgrade_structure_compass": "Locate nearby structures with a compass.",
+  "cobblemon_smartphone.app_store.desc.upgrade_tm_cloud": "Store TMs & Blank TMs in the cloud and teach moves to your party.",
+  "cobblemon_smartphone.app_store.desc.upgrade_tm_machine": "Portable TM Machine to record moves anywhere.",
   "cobblemon_smartphone.app_store.desc.upgrade_toms_storage": "Access your linked Tom's Storage terminal.",
   "cobblemon_smartphone.app_store.desc.upgrade_waystone": "Teleport remotely using Waystones.",
   "cobblemon_smartphone.app_store.empty.all": "No Apps Available",
@@ -1033,6 +1035,8 @@
   "upgrade.cobblemon_smartphone.upgrade_pokenav": "Upgrade: PokeNav",
   "upgrade.cobblemon_smartphone.upgrade_refinedstorage": "Upgrade: Refined Storage",
   "upgrade.cobblemon_smartphone.upgrade_structure_compass": "Upgrade: Structure Compass",
+  "upgrade.cobblemon_smartphone.upgrade_tm_cloud": "Upgrade: TM Cloud",
+  "upgrade.cobblemon_smartphone.upgrade_tm_machine": "Upgrade: TM Machine",
   "upgrade.cobblemon_smartphone.upgrade_toms_storage": "Upgrade: Tom's Storage",
   "upgrade.cobblemon_smartphone.upgrade_waystone": "Upgrade: Waystone"
 }

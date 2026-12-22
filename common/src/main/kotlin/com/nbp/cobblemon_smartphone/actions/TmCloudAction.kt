@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.resources.ResourceLocation
 
 object TmCloudAction : SmartphoneAction {
+    const val UPGRADE_NBT_KEY = "upgrade_tm_cloud"
+
     override val id = "${CobblemonSmartphone.ID}:tm_cloud"
     override val texture = ResourceLocation.fromNamespaceAndPath(
         CobblemonSmartphone.ID,
@@ -31,6 +33,8 @@ object TmCloudAction : SmartphoneAction {
     }
 
     override fun isEnabled(): Boolean {
-        return CobblemonSmartphone.config.features.enableTmCloud
+        if (!CobblemonSmartphone.config.features.enableTmCloud) return false
+        val player = Minecraft.getInstance().player ?: return false
+        return SmartphoneHelper.satisfiesUpgradeRequirement(player, UPGRADE_NBT_KEY, id)
     }
 }
