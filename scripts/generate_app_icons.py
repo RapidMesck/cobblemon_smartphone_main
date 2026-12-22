@@ -705,6 +705,57 @@ def draw_calendar(c: Canvas) -> None:
     c.draw_bitmap(10, 9, art, {"W": c.w, "M": c.m, "K": c.k})
 
 
+def draw_tm_cloud(c: Canvas) -> None:
+    # Minimalist cloud (upper-left) paired with a mathematically round 10x10 TM optical disc (lower-right)
+    # Cloud spans cols 0..17, rows 0..11; disc spans cols 9..18, rows 7..16 (1px K gap only on overlap)
+    art = [
+        ".....WWWWWW........",
+        "...WWWWWWWWWW......",
+        "..WWWWWWWWWWWW.....",
+        ".WWWWWWWWWWWWWW....",
+        "WWWWWWWWWWWWWWWW...",
+        "WWWWWWWWWWWWWWWWW..",
+        "WWWWWWWWWWKKKKKKW..",
+        "WWWWWWWWWKKWWWWWW..",
+        "WWWWWWWWKWWMWWWWWW.",
+        "WWWWWWWWKWWMWWWWWWW",
+        ".MMMMMMMKWWWMMMMWWW",
+        "..MMMMMMKWWWMKKMWWW",
+        ".........WWWMKKMWWW",
+        ".........WWWMMMMWWW",
+        ".........WWWWWWWMWW",
+        "..........MMMMMMMM.",
+        "...........MMMMMM..",
+    ]
+    c.draw_bitmap(8, 10, art, {"W": c.w, "M": c.m, "K": c.k})
+
+
+def draw_tm_machine(c: Canvas) -> None:
+    # Minimalist Cobblemon TM Machine: open burner lid with round TM disc on screen + front disc tray & LEDs
+    art = [
+        "..WWWWWWWWWWWWWWWW..",
+        ".WWWWWWWWWWWWWWWWWW.",
+        ".WWKKKKKKKKKKKKKKWW.",
+        ".WWKDDDDWWWWDDDDKWW.",
+        ".WWKDDDWWMMWWDDDKWW.",
+        ".WWKDDWWKKKKWWDDKWW.",
+        ".WWKDDWWKKKKWWDDKWW.",
+        ".WWKDDDWWMMWWDDDKWW.",
+        ".WWKDDDDMMMMDDDDKWW.",
+        ".WWKKKKKKKKKKKKKKWW.",
+        ".WWWWWWWWWWWWWWWWWW.",
+        "KKKKKKKKKKKKKKKKKKKK",
+        "WWWWWWWWWWWWWWWWWWWW",
+        "WWKKKKKKKKKKKKWWMWWW",
+        "WWKMMMMMMMMMMKWWMWWW",
+        "WWKKKKKKKKKKKKWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWW",
+        ".MMMMMMMMMMMMMMMMMM.",
+        "..MMMMMMMMMMMMMMMM..",
+    ]
+    c.draw_bitmap(8, 8, art, {"W": c.w, "M": c.m, "D": c.d, "K": c.k})
+
+
 APPS: list[tuple[str, Callable[[Canvas], None]]] = [
     ("app_store", draw_app_store),
     ("calculator", draw_calculator),
@@ -730,6 +781,8 @@ APPS: list[tuple[str, Callable[[Canvas], None]]] = [
     ("refinedstorage", draw_refinedstorage),
     ("toms_storage", draw_toms_storage),
     ("wireless", draw_wireless),
+    ("tm_cloud", draw_tm_cloud),
+    ("tm_machine", draw_tm_machine),
 ]
 
 
