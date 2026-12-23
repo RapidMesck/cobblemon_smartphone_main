@@ -57,6 +57,9 @@ object SocialPhotoClient {
 
     fun isCameraActive(): Boolean = cameraActive || captureArmed
 
+    /** The next frames are the photo, so nothing may be drawn over the world. */
+    fun isTakingPhoto(): Boolean = captureArmed
+
     fun getCameraZoom(): Float = if (cameraActive || captureArmed) cameraZoom else 1.0f
 
     fun adjustCameraZoom(scrollDeltaY: Double): Boolean {

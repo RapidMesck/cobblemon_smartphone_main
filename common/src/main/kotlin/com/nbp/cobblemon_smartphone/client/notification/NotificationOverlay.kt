@@ -2,10 +2,12 @@ package com.nbp.cobblemon_smartphone.client.notification
 
 import com.cobblemon.mod.common.client.CobblemonClient
 import com.cobblemon.mod.common.client.gui.PartyOverlay
+import com.nbp.cobblemon_smartphone.client.RotomDroneClientManager
 import com.nbp.cobblemon_smartphone.client.gui.PlayerHeads
 import com.nbp.cobblemon_smartphone.client.gui.RotomDialogueOverlay
 import com.nbp.cobblemon_smartphone.client.keybind.SmartphoneKeybinds
 import com.nbp.cobblemon_smartphone.client.notification.NotificationQueue.Entry
+import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdBounds
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdCanvas
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdColors
@@ -54,8 +56,21 @@ object NotificationOverlay {
     /** Over the world. Menus draw the cards themselves, above their own contents. */
     @JvmStatic
     fun renderOnHud(guiGraphics: GuiGraphics) {
-        if (Minecraft.getInstance().screen == null) render(guiGraphics, cursor = false)
+        if (Minecraft.getInstance().screen == null && isShown()) render(guiGraphics, cursor = false)
     }
+
+    /**
+     * Whether the player can see the cards. They go away with the rest of the HUD and never appear in a photo,
+     * but the drone and the camera hide the game's HUD and not these.
+     */
+    fun isShown(): Boolean {
+        val minecraft = Minecraft.getInstance()
+        if (minecraft.screen != null) return true
+        if (RotomDroneClientManager.isCapturingPhoto() || SocialPhotoClient.isTakingPhoto()) return false
+        return !minecraft.options.hideGui || isViewfinderOpen()
+    }
+
+    private fun isViewfinderOpen(): Boolean = RotomDroneClientManager.isActive() || SocialPhotoClient.isCameraActive()
 
     @JvmStatic
     fun renderOnScreen(guiGraphics: GuiGraphics) = render(guiGraphics, cursor = !Minecraft.getInstance().mouseHandler.isMouseGrabbed)
@@ -133,6 +148,7 @@ object NotificationOverlay {
     /** GUI pixels already taken at the top of [side] by the game, by a battle or by Rotom. */
     private fun usedHeight(minecraft: Minecraft, side: NotificationSide): Int {
         if (side == NotificationSide.CENTER) {
+            if (isViewfinderOpen()) return VIEWFINDER_HEIGHT
             val bars = (minecraft.gui.bossOverlay as BossHealthOverlayAccessor).`cobblemonsmartphone$getEvents`().size
             return if (bars == 0) 0 else (bars * BOSS_BAR_HEIGHT).coerceAtMost(minecraft.window.guiScaledHeight / 3)
         }
@@ -522,6 +538,7 @@ object NotificationOverlay {
 
     // What the game and Cobblemon draw at the top of the screen, in GUI pixels
     private const val BOSS_BAR_HEIGHT = 19
+    private const val VIEWFINDER_HEIGHT = 27
     private const val TOAST_HEIGHT = 32
     private const val EFFECT_HEIGHT = 27
     private const val PARTY_WIDTH = 68

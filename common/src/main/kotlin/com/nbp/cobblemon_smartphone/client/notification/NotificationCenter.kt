@@ -78,11 +78,12 @@ object NotificationCenter {
         queue.newsLimit = if (minecraft.screen == null) NotificationQueue.MAX_NEWS else 1
 
         // A player who is away or hid the HUD still gets to see the news later
-        val unseen = !minecraft.isWindowActive || minecraft.isPaused || (minecraft.options.hideGui && minecraft.screen == null)
+        val shown = NotificationOverlay.isShown()
+        val unseen = !minecraft.isWindowActive || minecraft.isPaused || !shown
         queue.advance(elapsed) { unseen || NotificationOverlay.isHovered(it) }
 
-        // The key that sent a chat message or closed a menu must not answer a card as well
-        val blocked = minecraft.screen != null
+        // The key that sent a chat message or closed a menu must not answer a card as well, nor one out of sight
+        val blocked = minecraft.screen != null || !shown
         acceptKey.update(now, blocked)
         declineKey.update(now, blocked)
         tickHold(now)
@@ -90,12 +91,14 @@ object NotificationCenter {
 
     /** Accept key: takes the first request, or opens the news on top. */
     fun pressAccept() {
+        if (!NotificationOverlay.isShown()) return
         val entry = acceptKey.ready(Util.getMillis()) ?: return
         activate(entry)
     }
 
     /** Decline key: refuses or cancels, hangs up when held, and otherwise puts away the news on top. */
     fun pressDecline() {
+        if (!NotificationOverlay.isShown()) return
         val now = Util.getMillis()
         if (declineKey.current() != null) {
             declineKey.ready(now)?.card?.decline?.let(::press)
