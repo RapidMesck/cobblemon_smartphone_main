@@ -110,6 +110,8 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             com.nbp.cobblemon_smartphone.network.packet.SyncServerCalendarPacket(
                 com.nbp.cobblemon_smartphone.calendar.CalendarServerData.get(_server).listEvents()
             ).sendToPlayer(handler.player)
+            // Cache the player's skin URL on the server so offline face icons survive logout/restarts.
+            com.nbp.cobblemon_smartphone.social.SkinUrlResolver.cacheFromPlayer(_server, handler.player)
             // DMs received while offline are already persisted; this lights up the badge on login.
             SyncUnreadPacket(SocialData.get(_server).totalUnreadFor(handler.player.uuid))
                 .sendToPlayer(handler.player)
@@ -134,6 +136,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearPlayerCooldowns(player.uuid)
             com.nbp.cobblemon_smartphone.social.SmartphoneInteractionManager.onLogout(player)
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.onPlayerDisconnect(player.uuid)
+            com.nbp.cobblemon_smartphone.social.SkinUrlResolver.cacheFromPlayer(server, player)
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.cancelForPlayer(player.uuid)
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.cancelForPlayer(player.uuid)
             com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenExecutor.onPlayerDisconnect(player.uuid)
@@ -147,6 +150,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             RotomServerManager.clearAll()
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearAll()
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.clearAll()
+            com.nbp.cobblemon_smartphone.social.SkinUrlResolver.clearAll()
             com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenExecutor.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.ExecuteDatapackActionHandler.clearAll()
             com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.clearAll()

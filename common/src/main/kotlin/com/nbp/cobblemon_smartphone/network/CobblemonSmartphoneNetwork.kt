@@ -55,6 +55,7 @@ import com.nbp.cobblemon_smartphone.network.handler.MutePlayerHandler
 import com.nbp.cobblemon_smartphone.network.handler.SaveSocialMuteHandler
 import com.nbp.cobblemon_smartphone.network.handler.SyncMutedPlayersHandler
 import com.nbp.cobblemon_smartphone.network.handler.SyncSocialMuteHandler
+import com.nbp.cobblemon_smartphone.network.handler.SyncSocialSkinsHandler
 import com.nbp.cobblemon_smartphone.network.handler.SpeciesDetailResponseHandler
 import com.nbp.cobblemon_smartphone.network.handler.SyncActionOrderHandler
 import com.nbp.cobblemon_smartphone.network.handler.SyncDatapackActionsHandler
@@ -149,6 +150,7 @@ import com.nbp.cobblemon_smartphone.network.packet.MutePlayerPacket
 import com.nbp.cobblemon_smartphone.network.packet.SaveSocialMutePacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncMutedPlayersPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncSocialMutePacket
+import com.nbp.cobblemon_smartphone.network.packet.SyncSocialSkinsPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncThemePacket
 import com.nbp.cobblemon_smartphone.network.packet.SpeciesDetailResponsePacket
 import com.nbp.cobblemon_smartphone.network.packet.SpeciesListResponsePacket
@@ -349,6 +351,7 @@ object CobblemonSmartphoneNetwork {
         list.add(PacketRegisterInfo(SocialPhotoUploadResultPacket.ID, SocialPhotoUploadResultPacket::decode, SocialPhotoUploadResultHandler))
         list.add(PacketRegisterInfo(SocialPhotoChunkPacket.ID, SocialPhotoChunkPacket::decode, SocialPhotoChunkHandler))
         list.add(PacketRegisterInfo(SyncSocialMutePacket.ID, SyncSocialMutePacket::decode, SyncSocialMuteHandler))
+        list.add(PacketRegisterInfo(SyncSocialSkinsPacket.ID, SyncSocialSkinsPacket::decode, SyncSocialSkinsHandler))
         list.add(PacketRegisterInfo(SyncThemePacket.ID, SyncThemePacket::decode, SyncThemeHandler))
         list.add(PacketRegisterInfo(SyncEnergyConfigPacket.ID, SyncEnergyConfigPacket::decode, SyncEnergyConfigHandler))
         list.add(
