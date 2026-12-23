@@ -25,6 +25,11 @@ object OpenCobblenavPokenavHandler : ServerNetworkPacketHandler<OpenCobblenavPok
         }
     }
 
+    /** Whether the player carries a smartphone that can open the PokéNav. CobbleNav asks for this, see CobblenavItemCheckMixin. */
+    fun hasApp(player: ServerPlayer): Boolean =
+        SmartphoneHelper.getSmartphone(player) != null &&
+            SmartphoneHelper.hasUpgradeOnAnySmartphone(player, "upgrade_pokenav", ACTION_ID)
+
     fun execute(server: MinecraftServer, player: ServerPlayer, isNativeAction: Boolean) {
         // Feature toggle only applies to the native smartphone action;
         // datapack actions are independent and manage their own requirements.

@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "package": "com.nbp.cobblemon_smartphone.mixin.cobblenav",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "mixins": [
+    "CobblenavItemCheckMixin"
+  ]
+}

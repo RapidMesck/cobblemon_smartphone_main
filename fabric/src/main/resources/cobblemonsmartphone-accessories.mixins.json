@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.nbp.cobblemon_smartphone.fabric.mixin.accessories",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "mixins": [
+    "PlayerSlotRescueMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

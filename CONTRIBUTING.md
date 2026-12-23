@@ -194,6 +194,16 @@ Declared in `common/src/main/resources/cobblemonsmartphone.mixins.json`.
 | `LevelRendererMixin`, `ScreenRenderMixin`, `GuiGraphicsMixin`, `GuiMixin` | World and screen overlays, notification badges, crosshair |
 | `KeyboardHandlerMixin`, `MouseHandlerMixin`, `InventoryMixin` | Input for overlays, drone, camera and smartwatch wheel |
 
+Mixins for other mods have their own config file:
+
+| Mixin | Config | Purpose |
+|---|---|---|
+| `CobblenavItemCheckMixin` | `cobblemonsmartphone-cobblenav.mixins.json` | Lets CobbleNav accept a smartphone with the upgrade in place of its item |
+| `PlayerSlotRescueMixin` (Fabric) | `cobblemonsmartphone-accessories.mixins.json` | Saves the items from the duplicated slots of older versions |
+| `MixinStorageTerminalBlockEntity` | `cobblemonsmartphone-tomsstorage.mixins.json` | Keeps a Tom's Storage terminal open when the phone opens it from afar |
+
+The Trinkets slots are in `fabric/src/main/resources/trinkets_slots/`. `pack.mcmeta` turns them off when the Trinkets layer of Accessories is installed, because Accessories already has its own slots.
+
 ## Adding a Built-in App
 
 1. Create the action in `actions/`, implementing `SmartphoneAction`.

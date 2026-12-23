@@ -84,4 +84,7 @@ side = "CLIENT"
 config = "cobblemonsmartphone.mixins.json"
 
 [[mixins]]
+config = "cobblemonsmartphone-cobblenav.mixins.json"
+
+[[mixins]]
 config = "cobblemonsmartphone-tomsstorage.mixins.json"
