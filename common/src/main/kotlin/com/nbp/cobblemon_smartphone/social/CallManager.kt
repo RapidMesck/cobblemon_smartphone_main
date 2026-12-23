@@ -5,6 +5,7 @@ import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatBridge
 import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatCalls
 import com.nbp.cobblemon_smartphone.network.packet.CallStatePacket
 import com.nbp.cobblemon_smartphone.network.packet.CallOfflinePacket
+import com.nbp.cobblemon_smartphone.network.packet.SmartphoneNoticePacket
 import com.nbp.cobblemon_smartphone.network.packet.SocialCapabilitiesPacket
 import com.nbp.cobblemon_smartphone.network.SocialRequestLimiter
 import com.nbp.cobblemon_smartphone.util.MutedPlayersStorage
@@ -23,8 +24,6 @@ import java.util.UUID
  * instance, so ending from either side tears the whole thing down exactly once.
  */
 object CallManager {
-    private const val ERROR_COLOR = 0xfd0100
-
     private class Session(
         val caller: UUID,
         val callee: UUID,
@@ -175,6 +174,6 @@ object CallManager {
     }
 
     private fun ServerPlayer.err(key: String) {
-        displayClientMessage(Component.translatable(key).withColor(ERROR_COLOR), true)
+        SmartphoneNoticePacket(SmartphoneNoticePacket.Topic.CALL, Component.translatable(key)).sendToPlayer(this)
     }
 }

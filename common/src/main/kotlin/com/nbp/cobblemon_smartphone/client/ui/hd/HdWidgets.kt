@@ -99,40 +99,7 @@ class TextNode(
                 HdAlign.CENTER -> inner.x + (inner.width - line.widthDp) * 0.5f
                 HdAlign.END -> inner.x + (inner.width - line.widthDp)
             }
-            var penX = startX
-            for (span in line.spans) {
-                val emoteTex = span.emote?.texture
-                if (span.kind == HdTextLayout.StyledSpan.Kind.EMOTE && span.emote != null && emoteTex != null) {
-                    val emote = span.emote
-                    val drawSize = HdTextLayout.emoteDrawSizeDp(fontSizeDp, emote.scale)
-                    val advance = HdTextLayout.emoteAdvanceDp(fontSizeDp, emote.scale)
-                    val padX = (advance - drawSize) * 0.5f
-                    val drawY = cy + (cachedLineHeight - drawSize) * 0.5f
-                    val (v0, v1) = emote.currentFrameV()
-                    rc.canvas.texture(
-                        location = emoteTex,
-                        x = penX + padX,
-                        y = drawY,
-                        w = drawSize,
-                        h = drawSize,
-                        u0 = 0f,
-                        v0 = v0,
-                        u1 = 1f,
-                        v1 = v1,
-                        filter = HdCanvas.TextureFilter.LINEAR
-                    )
-                    penX += advance
-                    continue
-                }
-                val spanCol = when (span.kind) {
-                    HdTextLayout.StyledSpan.Kind.PLAIN -> baseColor
-                    HdTextLayout.StyledSpan.Kind.MENTION -> mentionCol
-                    HdTextLayout.StyledSpan.Kind.HASHTAG -> hashtagCol
-                    HdTextLayout.StyledSpan.Kind.EMOTE -> baseColor
-                }
-                val spanWeight = if (span.kind == HdTextLayout.StyledSpan.Kind.PLAIN) weight else HdTextLayout.Weight.BOLD
-                penX += rc.canvas.text(span.text, penX, cy, fontSizeDp, spanCol, spanWeight, fontId)
-            }
+            rc.canvas.socialLine(line, startX, cy, fontSizeDp, baseColor, mentionCol, hashtagCol, weight, fontId)
             cy += cachedLineHeight
         }
     }

@@ -192,7 +192,8 @@ Declared in `common/src/main/resources/cobblemonsmartphone.mixins.json`.
 | `CameraMixin`, `ClientEntityTurnMixin`, `KeyboardInputMixin`, `MinecraftClientMixin` | Rotom Drone and selfie camera, and wheel clicks |
 | `GameRendererMixin` | Camera zoom |
 | `LevelRendererMixin`, `ScreenRenderMixin`, `GuiGraphicsMixin`, `GuiMixin` | World and screen overlays, notification badges, crosshair |
-| `KeyboardHandlerMixin`, `MouseHandlerMixin`, `InventoryMixin` | Input for overlays, drone, camera and smartwatch wheel |
+| `KeyboardHandlerMixin`, `MouseHandlerMixin`, `InventoryMixin` | Input for overlays, notifications, drone, camera and smartwatch wheel |
+| `BossHealthOverlayAccessor`, `ToastComponentAccessor` | Space already taken at the top of the screen, so notifications go below it |
 
 Mixins for other mods have their own config file:
 

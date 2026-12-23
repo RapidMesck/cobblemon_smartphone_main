@@ -4,12 +4,16 @@ import com.cobblemon.mod.common.CobblemonSounds
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.actions.PokedexAction
 import com.nbp.cobblemon_smartphone.api.QuickActionBindings
+import com.nbp.cobblemon_smartphone.api.SmartphoneAction
 import com.nbp.cobblemon_smartphone.api.SmartphoneActionRegistry
 import com.nbp.cobblemon_smartphone.energy.hasEnoughEnergy
+import com.nbp.cobblemon_smartphone.item.SmartphoneColor
 import com.nbp.cobblemon_smartphone.item.SmartphoneItem
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 
 /**
  * Resolves and fires smartphone apps from a Quick Action hotkey slot or the smartwatch, without
@@ -44,7 +48,20 @@ object QuickActionDispatcher {
      *
      * @param onResult called right before the app opens, or with false when it can't be opened
      */
-    fun launch(actionId: String, onResult: (opened: Boolean) -> Unit = {}) {
+    fun launch(actionId: String, onResult: (opened: Boolean) -> Unit = {}) =
+        withPhone(actionId, onResult) { action, _, _ -> action.onClick() }
+
+    /** Opens the app [actionId] straight on one of its screens, with the same requirements as [launch]. */
+    fun launchInto(actionId: String, screen: (SmartphoneColor, ItemStack) -> Screen) =
+        withPhone(actionId) { _, color, phone ->
+            if (color != null) Minecraft.getInstance().setScreen(screen(color, phone))
+        }
+
+    private fun withPhone(
+        actionId: String,
+        onResult: (opened: Boolean) -> Unit = {},
+        open: (action: SmartphoneAction, color: SmartphoneColor?, phone: ItemStack) -> Unit
+    ) {
         val player = Minecraft.getInstance().player ?: return
         val smartphoneStack = SmartphoneHelper.getSmartphone(player)
         if (smartphoneStack == null) {
@@ -81,7 +98,7 @@ object QuickActionDispatcher {
                 return onResult(false)
             }
             onResult(true)
-            action.onClick()
+            open(action, color, smartphoneStack)
         } finally {
             SmartphoneHelper.contextSmartphone = null
             SmartphoneHelper.contextColor = null

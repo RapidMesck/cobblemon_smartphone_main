@@ -1,12 +1,12 @@
 package com.nbp.cobblemon_smartphone.client
 
-import com.cobblemon.mod.common.CobblemonSounds
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.calendar.CalendarClockMode
 import com.nbp.cobblemon_smartphone.calendar.CalendarEvent
 import com.nbp.cobblemon_smartphone.calendar.CalendarPersonalStorage
 import com.nbp.cobblemon_smartphone.calendar.CalendarTimeUtils
 import com.nbp.cobblemon_smartphone.calendar.PersonalCalendarData
+import com.nbp.cobblemon_smartphone.client.notification.PhoneNotifications
 import com.nbp.cobblemon_smartphone.network.packet.DeleteServerCalendarEventPacket
 import com.nbp.cobblemon_smartphone.network.packet.SavePersonalCalendarPacket
 import com.nbp.cobblemon_smartphone.network.packet.UpsertServerCalendarEventPacket
@@ -19,7 +19,7 @@ import java.time.ZoneId
  * Client-side cache & reminder engine for the Calendar app.
  *
  * Combines the player's personal events with synced global server events, computes
- * notification badges, and fires chat + sound reminders on client tick.
+ * notification badges, and shows the reminders on client tick.
  */
 object CalendarClientState {
     private var personalEvents: List<CalendarEvent> = emptyList()
@@ -151,7 +151,7 @@ object CalendarClientState {
 
     fun tick() {
         val mc = Minecraft.getInstance()
-        val player = mc.player ?: return
+        if (mc.player == null) return
         val level = mc.level ?: return
         if (!CobblemonSmartphone.config.features.enableCalendar) return
 
@@ -172,20 +172,12 @@ object CalendarClientState {
                     if (trigger != null) {
                         val key = "${ev.id}:real:$trigger"
                         if (firedReminders.add(key)) {
-                            val msg = if (trigger == "lead") {
-                                Component.translatable(
-                                    "message.cobblemon_smartphone.calendar.reminder_soon",
-                                    ev.title,
-                                    leadMins
-                                )
+                            val text = if (trigger == "lead") {
+                                Component.translatable("cobblemon_smartphone.notification.reminder_soon", leadMins)
                             } else {
-                                Component.translatable(
-                                    "message.cobblemon_smartphone.calendar.reminder_now",
-                                    ev.title
-                                )
+                                Component.translatable("cobblemon_smartphone.notification.reminder_now")
                             }
-                            player.displayClientMessage(msg, false)
-                            player.playSound(CobblemonSounds.POKEDEX_CLICK, 0.7f, 1.2f)
+                            PhoneNotifications.reminder(ev.id, ev.title, text.string)
                         }
                     }
                 }
@@ -193,13 +185,8 @@ object CalendarClientState {
                     if (CalendarTimeUtils.checkWorldTimeReminderTrigger(ev.worldDay, ev.worldPeriod, dayTime)) {
                         val key = "${ev.id}:world:${ev.worldDay}:${ev.worldPeriod.id}"
                         if (firedReminders.add(key)) {
-                            val msg = Component.translatable(
-                                "message.cobblemon_smartphone.calendar.reminder_world",
-                                ev.worldDay + 1L,
-                                ev.title
-                            )
-                            player.displayClientMessage(msg, false)
-                            player.playSound(CobblemonSounds.POKEDEX_CLICK, 0.7f, 1.2f)
+                            val text = Component.translatable("cobblemon_smartphone.notification.reminder_world", ev.worldDay + 1L)
+                            PhoneNotifications.reminder(ev.id, ev.title, text.string)
                         }
                     }
                 }

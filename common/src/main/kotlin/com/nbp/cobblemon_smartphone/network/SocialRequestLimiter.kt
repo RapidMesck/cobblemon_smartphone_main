@@ -14,6 +14,8 @@ object SocialRequestLimiter {
         MUTE(250),
         CALL_START(1_500),
         CALL_ACTION(150),
+        INVITE(1_500),
+        INVITE_ANSWER(100),
         COMMENT(500),
         REQUEST_COMMENTS(200),
         DELETE_COMMENT(500),

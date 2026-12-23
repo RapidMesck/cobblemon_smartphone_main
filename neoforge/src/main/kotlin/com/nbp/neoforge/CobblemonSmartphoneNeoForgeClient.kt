@@ -1,7 +1,6 @@
 package com.nbp.neoforge
 
 import com.nbp.cobblemon_smartphone.client.keybind.SmartphoneKeybinds
-import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatBridge
 import com.nbp.cobblemon_smartphone.compat.refinedstorage.RefinedStorageAccessHolder
 import com.nbp.neoforge.compat.refinedstorage.RefinedStorageAccessImpl
 import com.nbp.cobblemon_smartphone.compat.ae2.AE2AccessHolder
@@ -47,11 +46,8 @@ object CobblemonSmartphoneNeoForgeClient {
         event.register(SmartphoneKeybinds.ROTOM_DRONE)
         event.register(SmartphoneKeybinds.SMARTWATCH)
         SmartphoneKeybinds.QUICK_ACTION_SLOTS.forEach { event.register(it) }
-        // Call hotkeys only make sense (and only appear in Controls) when Simple Voice Chat is present.
-        if (VoiceChatBridge.isModPresent) {
-            event.register(SmartphoneKeybinds.ANSWER_CALL)
-            event.register(SmartphoneKeybinds.DECLINE_CALL)
-        }
+        event.register(SmartphoneKeybinds.NOTIFICATION_ACCEPT)
+        event.register(SmartphoneKeybinds.NOTIFICATION_DECLINE)
     }
 
     @SubscribeEvent

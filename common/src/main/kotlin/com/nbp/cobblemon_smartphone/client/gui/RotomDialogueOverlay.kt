@@ -24,6 +24,12 @@ object RotomDialogueOverlay {
 
     private val posableState = FloatingState()
 
+    private var lastBottom = 0
+    private var lastShown = 0L
+
+    /** GUI pixels the dialogue takes from the top of the screen, or 0 while there is none. */
+    fun bottom(): Int = if (System.currentTimeMillis() - lastShown < 100L) lastBottom else 0
+
     private fun resolvePokemonModel(dialogue: RotomDialogueClientState.ActiveDialogue): RenderablePokemon? {
         if (dialogue.cachedModel != null) return dialogue.cachedModel
         var species: Species? = null
@@ -122,6 +128,9 @@ object RotomDialogueOverlay {
         val boxX = screenWidth - currentBoxWidth - 14 + slideOutX
         val popOffset = (1.0f - fadeInNorm) * 6.0f
         val boxY = (16 + popOffset).toInt().coerceAtLeast(8)
+
+        lastBottom = boxY + maxOf(totalBoxHeight, MODEL_BOX_SIZE)
+        lastShown = System.currentTimeMillis()
 
         val alphaInt = (alphaNorm * 255).toInt().coerceIn(0, 255)
         val bgAlpha = (alphaNorm * 0x90).toInt().coerceIn(0, 255)

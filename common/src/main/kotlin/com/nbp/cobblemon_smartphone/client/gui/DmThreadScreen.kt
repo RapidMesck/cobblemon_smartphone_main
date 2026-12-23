@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.client.gui
 
 import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.lang
+import com.nbp.cobblemon_smartphone.client.notification.PhoneNotifications
 import com.nbp.cobblemon_smartphone.client.social.CallState
 import com.nbp.cobblemon_smartphone.client.social.MutedPlayers
 import com.nbp.cobblemon_smartphone.client.social.SocialClientSession
@@ -69,6 +70,7 @@ class DmThreadScreen(
 
     override fun init() {
         super.init()
+        PhoneNotifications.messagesRead(otherUuid)
         if (SocialDmCache.openThreadWith != otherUuid) {
             SocialDmCache.openThread(otherUuid, otherName)
         }
@@ -522,8 +524,10 @@ class DmThreadScreen(
 
     private fun onCallButton() {
         when {
-            CallState.isBusyWith(otherUuid) ->
+            CallState.isBusyWith(otherUuid) -> {
+                PhoneNotifications.callEndedHere()
                 CallActionPacket(CallActionPacket.Action.HANGUP, otherUuid).sendToServer()
+            }
             CallState.isIdle() ->
                 CallActionPacket(CallActionPacket.Action.START, otherUuid).sendToServer()
         }

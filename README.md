@@ -40,6 +40,7 @@ A Cobblemon addon that puts a customizable smartphone in your hands: heal your t
 - Feed with photos, polls, comments, custom emotes and private messages
 - Trainer profiles, remote battles and remote trades
 - Voice calls through Simple Voice Chat
+- Notifications on the HUD: read messages, and answer battles, trades and calls with a key *(next update)*
 
 **Smartwatch** *(next update)*
 - Hold a key and your watch projects a hologram wheel with your favorite apps
@@ -86,7 +87,9 @@ Craft a smartphone with two apricorns of the color you want. Other colors mix tw
 | **C** | Pokédex scanner |
 | **Y** | Dismiss the Rotom dialogue |
 | **Z** (hold) | Smartwatch wheel *(next update)* |
-| Unbound | Quick Actions, Rotom Drone, answer and decline calls |
+| **Enter** | Accept or open the notification on the screen *(next update)* |
+| **Backspace** | Decline or dismiss it, hold to hang up a call *(next update)* |
+| Unbound | Quick Actions, Rotom Drone |
 
 Change them in *Options > Controls > Cobblemon Smartphone*.
 

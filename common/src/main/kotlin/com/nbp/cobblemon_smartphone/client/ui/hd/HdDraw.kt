@@ -240,7 +240,8 @@ class HdCanvas(
         y: Float,
         size: Float,
         borderW: Float = 1f,
-        borderColor: Int = 0x40FFFFFF
+        borderColor: Int = 0x40FFFFFF,
+        tint: Int = 0xFFFFFFFF.toInt()
     ) {
         val radius = if (isPixelStyle) 0f else size * 0.5f
         val loc = skin.texture()
@@ -255,7 +256,8 @@ class HdCanvas(
             v0 = 8f / 64f,
             u1 = 16f / 64f,
             v1 = 16f / 64f,
-            radius = radius
+            radius = radius,
+            tint = tint
         )
         // Hat overlay (40..48 on 64x64)
         texture(
@@ -270,7 +272,8 @@ class HdCanvas(
             v1 = 16f / 64f,
             radius = radius,
             borderW = borderW,
-            borderColor = borderColor
+            borderColor = borderColor,
+            tint = tint
         )
     }
 
@@ -377,6 +380,52 @@ class HdCanvas(
             fontId = fontId
         )
         return drawnPx / viewport.scale
+    }
+
+    /** Draws a line of social text: plain text, @mentions, #hashtags and image emotes. */
+    fun socialLine(
+        line: HdTextLayout.WrappedLine,
+        x: Float,
+        y: Float,
+        sizeDp: Float,
+        color: Int,
+        mentionColor: Int,
+        hashtagColor: Int,
+        weight: HdTextLayout.Weight = HdTextLayout.Weight.REGULAR,
+        fontId: String = HdTextLayout.DEFAULT_FONT_ID
+    ) {
+        val lineHeight = lineHeight(sizeDp, weight, fontId)
+        var penX = x
+        for (span in line.spans) {
+            val emoteTex = span.emote?.texture
+            if (span.kind == HdTextLayout.StyledSpan.Kind.EMOTE && span.emote != null && emoteTex != null) {
+                val drawSize = HdTextLayout.emoteDrawSizeDp(sizeDp, span.emote.scale)
+                val advance = HdTextLayout.emoteAdvanceDp(sizeDp, span.emote.scale)
+                val (v0, v1) = span.emote.currentFrameV()
+                texture(
+                    location = emoteTex,
+                    x = penX + (advance - drawSize) * 0.5f,
+                    y = y + (lineHeight - drawSize) * 0.5f,
+                    w = drawSize,
+                    h = drawSize,
+                    u0 = 0f,
+                    v0 = v0,
+                    u1 = 1f,
+                    v1 = v1,
+                    tint = HdColors.withAlpha(0xFFFFFF, (color ushr 24) and 0xFF),
+                    filter = TextureFilter.LINEAR
+                )
+                penX += advance
+                continue
+            }
+            val spanColor = when (span.kind) {
+                HdTextLayout.StyledSpan.Kind.MENTION -> mentionColor
+                HdTextLayout.StyledSpan.Kind.HASHTAG -> hashtagColor
+                HdTextLayout.StyledSpan.Kind.PLAIN, HdTextLayout.StyledSpan.Kind.EMOTE -> color
+            }
+            val spanWeight = if (span.kind == HdTextLayout.StyledSpan.Kind.PLAIN) weight else HdTextLayout.Weight.BOLD
+            penX += text(span.text, penX, y, sizeDp, spanColor, spanWeight, fontId)
+        }
     }
 
     fun textCentered(

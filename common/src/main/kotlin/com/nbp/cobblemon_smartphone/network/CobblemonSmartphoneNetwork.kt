@@ -182,10 +182,18 @@ import com.nbp.cobblemon_smartphone.network.packet.RequestNotificationsPacket
 import com.nbp.cobblemon_smartphone.network.packet.NotificationListPacket
 import com.nbp.cobblemon_smartphone.network.packet.PushNotificationPacket
 import com.nbp.cobblemon_smartphone.network.packet.MarkNotificationReadPacket
+import com.nbp.cobblemon_smartphone.network.packet.AnswerInvitePacket
+import com.nbp.cobblemon_smartphone.network.packet.InviteClosedPacket
+import com.nbp.cobblemon_smartphone.network.packet.InvitePacket
+import com.nbp.cobblemon_smartphone.network.packet.SmartphoneNoticePacket
 import com.nbp.cobblemon_smartphone.network.packet.ChallengeBattlePacket
 import com.nbp.cobblemon_smartphone.network.packet.ChallengeTradePacket
 import com.nbp.cobblemon_smartphone.network.packet.VotePollPacket
 import com.nbp.cobblemon_smartphone.network.packet.ReportContentPacket
+import com.nbp.cobblemon_smartphone.network.handler.AnswerInviteHandler
+import com.nbp.cobblemon_smartphone.network.handler.InviteClosedHandler
+import com.nbp.cobblemon_smartphone.network.handler.InviteHandler
+import com.nbp.cobblemon_smartphone.network.handler.SmartphoneNoticeHandler
 import com.nbp.cobblemon_smartphone.network.handler.ChallengeBattleHandler
 import com.nbp.cobblemon_smartphone.network.handler.ChallengeTradeHandler
 import com.nbp.cobblemon_smartphone.network.handler.VotePollHandler
@@ -344,6 +352,9 @@ object CobblemonSmartphoneNetwork {
             )
         )
         list.add(PacketRegisterInfo(CallStatePacket.ID, CallStatePacket::decode, CallStateHandler))
+        list.add(PacketRegisterInfo(InvitePacket.ID, InvitePacket::decode, InviteHandler))
+        list.add(PacketRegisterInfo(InviteClosedPacket.ID, InviteClosedPacket::decode, InviteClosedHandler))
+        list.add(PacketRegisterInfo(SmartphoneNoticePacket.ID, SmartphoneNoticePacket::decode, SmartphoneNoticeHandler))
         list.add(PacketRegisterInfo(CallOfflinePacket.ID, CallOfflinePacket::decode, CallOfflineHandler))
         list.add(PacketRegisterInfo(CommentsListPacket.ID, CommentsListPacket::decode, CommentsListHandler))
         list.add(PacketRegisterInfo(ProfileResponsePacket.ID, ProfileResponsePacket::decode, ProfileResponseHandler))
@@ -597,6 +608,7 @@ object CobblemonSmartphoneNetwork {
         list.add(PacketRegisterInfo(MutePlayerPacket.ID, MutePlayerPacket::decode, MutePlayerHandler))
         list.add(PacketRegisterInfo(ChallengeBattlePacket.ID, ChallengeBattlePacket::decode, ChallengeBattleHandler))
         list.add(PacketRegisterInfo(ChallengeTradePacket.ID, ChallengeTradePacket::decode, ChallengeTradeHandler))
+        list.add(PacketRegisterInfo(AnswerInvitePacket.ID, AnswerInvitePacket::decode, AnswerInviteHandler))
         list.add(PacketRegisterInfo(VotePollPacket.ID, VotePollPacket::decode, VotePollHandler))
         list.add(PacketRegisterInfo(ReportContentPacket.ID, ReportContentPacket::decode, ReportContentHandler))
         list.add(PacketRegisterInfo(SetSmartphoneOpenStatePacket.ID, SetSmartphoneOpenStatePacket::decode, SetSmartphoneOpenStateHandler))

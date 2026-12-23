@@ -18,6 +18,13 @@ enum class HdUiStyle {
     HD
 }
 
+/** The part of the top of the screen where notifications show up. */
+enum class NotificationSide {
+    LEFT,
+    CENTER,
+    RIGHT
+}
+
 /**
  * Client-side preference state for the unified smartphone UI system.
  * Persists across sessions via [PreferencesSaver] when a player is loaded.
@@ -31,6 +38,8 @@ object HdUiPreferences {
 
     private data class ClientPrefsFile(
         var autoLoadSocialPhotos: Boolean = false,
+        var messagePreview: Boolean = true,
+        var notificationSide: NotificationSide? = NotificationSide.CENTER,
         var lastSeenPostByWorld: MutableMap<String, Long> = linkedMapOf()
     )
 
@@ -139,6 +148,20 @@ object HdUiPreferences {
         saveClientPrefsFile(filePrefs)
         val player = runCatching { Minecraft.getInstance()?.player }.getOrNull() as? PreferencesSaver ?: return
         player.`cobblemonsmartphone$getSavedPreferences`().putBoolean(PREF_SOCIAL_AUTO_LOAD_PHOTOS, enabled)
+    }
+
+    /** Whether the notification of a message shows what it says. */
+    fun isMessagePreviewEnabled(): Boolean = loadClientPrefsFile().messagePreview
+
+    fun setMessagePreviewEnabled(enabled: Boolean) {
+        saveClientPrefsFile(loadClientPrefsFile().also { it.messagePreview = enabled })
+    }
+
+    /** Where on the screen the notifications show up. */
+    fun getNotificationSide(): NotificationSide = loadClientPrefsFile().notificationSide ?: NotificationSide.CENTER
+
+    fun setNotificationSide(side: NotificationSide) {
+        saveClientPrefsFile(loadClientPrefsFile().also { it.notificationSide = side })
     }
 
     fun getSocialLastSeenPostId(): Long {

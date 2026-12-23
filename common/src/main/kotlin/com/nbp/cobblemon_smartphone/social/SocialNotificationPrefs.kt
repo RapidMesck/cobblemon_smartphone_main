@@ -20,6 +20,8 @@ data class SocialNotificationPrefs(
 ) {
     fun allowsCalls(): Boolean = !doNotDisturb && calls
 
+    fun allowsInvites(): Boolean = !doNotDisturb
+
     fun allowsDmAlert(): Boolean = !doNotDisturb && dms
 
     fun allowsSound(): Boolean = !doNotDisturb && sounds

@@ -1,7 +1,7 @@
 package com.nbp.cobblemon_smartphone.network.handler
 
-import com.cobblemon.mod.common.CobblemonSounds
 import com.cobblemon.mod.common.api.net.ClientNetworkPacketHandler
+import com.nbp.cobblemon_smartphone.client.notification.PhoneNotifications
 import com.nbp.cobblemon_smartphone.client.social.MutedPlayers
 import com.nbp.cobblemon_smartphone.client.social.SocialMute
 import com.nbp.cobblemon_smartphone.client.social.SocialNotificationCache
@@ -14,8 +14,6 @@ object PushNotificationHandler : ClientNetworkPacketHandler<PushNotificationPack
         val allowed = SocialMute.prefs.allowsNotification(notif.type) && !MutedPlayers.contains(notif.actorUuid)
         if (!allowed) return
         SocialNotificationCache.push(notif)
-        if (SocialMute.prefs.allowsSound()) {
-            client.player?.playSound(CobblemonSounds.POKEDEX_OPEN, 0.35f, 1.5f)
-        }
+        PhoneNotifications.social(notif)
     }
 }

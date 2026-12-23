@@ -1,5 +1,6 @@
 package com.nbp.cobblemon_smartphone.client.social
 
+import com.nbp.cobblemon_smartphone.client.notification.NotificationCenter
 import com.nbp.cobblemon_smartphone.social.CallGroupType
 
 /** Server-provided Social rules plus lifecycle cleanup for client-only presentation state. */
@@ -36,6 +37,7 @@ object SocialClientSession {
         com.nbp.cobblemon_smartphone.client.gui.PlayerHeads.clear()
         com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences.onSessionCleared()
         CallState.reset()
+        NotificationCenter.clear()
         SocialMute.reset()
         MutedPlayers.set(emptyList())
         SocialMutationState.clear()

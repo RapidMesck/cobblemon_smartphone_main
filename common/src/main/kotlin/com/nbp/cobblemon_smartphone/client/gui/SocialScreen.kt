@@ -4,6 +4,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.canDeletePost
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.lang
 import com.nbp.cobblemon_smartphone.client.gui.SocialComponents.relativeTime
+import com.nbp.cobblemon_smartphone.client.notification.PhoneNotifications
 import com.nbp.cobblemon_smartphone.client.social.SocialClientSession
 import com.nbp.cobblemon_smartphone.client.social.SocialCommentCache
 import com.nbp.cobblemon_smartphone.client.social.SocialDmCache
@@ -23,6 +24,7 @@ import com.nbp.cobblemon_smartphone.client.ui.hd.HdPhoneScreen
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdSizeSpec
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdTextLayout
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdUiPreferences
+import com.nbp.cobblemon_smartphone.client.ui.hd.NotificationSide
 import com.nbp.cobblemon_smartphone.client.ui.hd.ScrollViewNode
 import com.nbp.cobblemon_smartphone.client.ui.hd.SegmentedControlNode
 import com.nbp.cobblemon_smartphone.compat.voicechat.VoiceChatBridge
@@ -701,6 +703,8 @@ class SocialScreen(
             )
         }
 
+        buildOnScreenSettings(sb)
+
         // Section 2: Direct Messages & Voice Calls
         sb.card(gap = 7f, padding = HdPadding.all(10f), radius = 11f) { card ->
             card.text(
@@ -831,6 +835,50 @@ class SocialScreen(
                 enabled = !prefs.doNotDisturb,
                 onToggle = { v -> save { it.copy(mentions = v) } }
             )
+        }
+    }
+
+    /** How notifications look over the game. Kept on this computer, because it depends on the player's own HUD. */
+    private fun buildOnScreenSettings(sb: HdBuilder) {
+        sb.card(gap = 7f, padding = HdPadding.all(10f), radius = 11f) { card ->
+            card.text(
+                lang("notif_settings_screen"),
+                size = 8.4f,
+                weight = HdTextLayout.Weight.BOLD,
+                color = HdColorSpec.Token("primary")
+            )
+            buildNotifToggleRow(
+                parent = card,
+                icon = HdIconAtlas.Icon.MESSAGE,
+                iconColor = HdColorSpec.Token("primary"),
+                title = lang("notif_pref_preview"),
+                subtitle = lang("notif_pref_preview_desc"),
+                checked = HdUiPreferences.isMessagePreviewEnabled(),
+                onToggle = { v ->
+                    playClickSound()
+                    HdUiPreferences.setMessagePreviewEnabled(v)
+                }
+            )
+            card.divider(thickness = 0.6f, color = HdColorSpec.Token("primary_border", 0.35f))
+            card.column(gap = 5f, width = HdSizeSpec.Fill) { col ->
+                col.text(
+                    lang("notif_pref_side"),
+                    size = 9.2f,
+                    weight = HdTextLayout.Weight.BOLD,
+                    color = HdColorSpec.Token("text_dark")
+                )
+                col.segmentedControl(
+                    options = NotificationSide.entries.map {
+                        SegmentedControlNode.Option(it.name, lang("notif_side_${it.name.lowercase()}"))
+                    },
+                    selectedId = HdUiPreferences.getNotificationSide().name,
+                    onSelect = { id ->
+                        playClickSound()
+                        HdUiPreferences.setNotificationSide(NotificationSide.valueOf(id))
+                        PhoneNotifications.sample()
+                    }
+                )
+            }
         }
     }
 

@@ -5,7 +5,6 @@ import com.nbp.cobblemon_smartphone.client.RotomDroneClientManager
 import com.nbp.cobblemon_smartphone.client.RotomScannerClientState
 import com.nbp.cobblemon_smartphone.client.RotomTrackerClientState
 import com.nbp.cobblemon_smartphone.client.StructureCompassClientState
-import com.nbp.cobblemon_smartphone.client.gui.CallOverlay
 import com.nbp.cobblemon_smartphone.client.gui.GpsCompassOverlay
 import com.nbp.cobblemon_smartphone.client.gui.RotomDialogueOverlay
 import com.nbp.cobblemon_smartphone.client.gui.RotomDroneOverlay
@@ -13,6 +12,8 @@ import com.nbp.cobblemon_smartphone.client.gui.RotomTrackerOverlay
 import com.nbp.cobblemon_smartphone.client.gui.StructureCompassOverlay
 import com.nbp.cobblemon_smartphone.client.keybind.QuickActionDispatcher
 import com.nbp.cobblemon_smartphone.client.keybind.SmartphoneKeybinds
+import com.nbp.cobblemon_smartphone.client.notification.NotificationCenter
+import com.nbp.cobblemon_smartphone.client.notification.NotificationOverlay
 import com.nbp.cobblemon_smartphone.client.render.RotomClientManager
 import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchHologramRenderer
 import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWearers
@@ -53,16 +54,17 @@ object CobblemonSmartphoneNeoForgeTickHandler {
                 QuickActionDispatcher.trigger(index)
             }
         }
-        while (SmartphoneKeybinds.ANSWER_CALL.consumeClick()) {
-            CallOverlay.pressAnswer()
+        while (SmartphoneKeybinds.NOTIFICATION_ACCEPT.consumeClick()) {
+            NotificationCenter.pressAccept()
         }
-        while (SmartphoneKeybinds.DECLINE_CALL.consumeClick()) {
-            CallOverlay.pressHangup()
+        while (SmartphoneKeybinds.NOTIFICATION_DECLINE.consumeClick()) {
+            NotificationCenter.pressDecline()
         }
         NeoForgeSmartphoneKeybindHandler.onClientTick(net.minecraft.client.Minecraft.getInstance())
         SmartwatchWheel.tick()
         SmartwatchWearers.tick()
         CallClientTicker.tick()
+        NotificationCenter.tick()
         RotomClientManager.tick()
         RotomDroneClientManager.tick()
         SocialPhotoClient.tick()
@@ -76,15 +78,16 @@ object CobblemonSmartphoneNeoForgeTickHandler {
     fun onRenderGui(event: RenderGuiEvent.Post) {
         if (RotomDroneClientManager.isActive()) {
             RotomDroneOverlay.render(event.guiGraphics)
+            NotificationOverlay.renderOnHud(event.guiGraphics)
             return
         }
         SmartwatchHologramRenderer.render(event.guiGraphics)
-        CallOverlay.render(event.guiGraphics)
         GpsCompassOverlay.render(event.guiGraphics)
         StructureCompassOverlay.render(event.guiGraphics)
         SocialPhotoClient.renderCameraOverlay(event.guiGraphics)
         RotomDialogueOverlay.render(event.guiGraphics)
         RotomTrackerOverlay.render(event.guiGraphics)
+        NotificationOverlay.renderOnHud(event.guiGraphics)
     }
 
     @SubscribeEvent

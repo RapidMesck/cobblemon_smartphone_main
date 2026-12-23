@@ -42,17 +42,17 @@ object SmartphoneKeybinds {
         CATEGORY
     )
 
-    // Call answer/decline hotkeys. Registered only when Simple Voice Chat is present (see the
-    // platform client initializers). "Decline" doubles as cancel (outgoing) and hang up (in-call).
-    val ANSWER_CALL: KeyMapping = KeyMapping(
-        "key.cobblemon_smartphone.answer_call",
-        GLFW.GLFW_KEY_UNKNOWN,
+    /** Accepts the invite or call on the screen, or opens the notification on top. */
+    val NOTIFICATION_ACCEPT: KeyMapping = KeyMapping(
+        "key.cobblemon_smartphone.notification_accept",
+        GLFW.GLFW_KEY_ENTER,
         CATEGORY
     )
 
-    val DECLINE_CALL: KeyMapping = KeyMapping(
-        "key.cobblemon_smartphone.decline_call",
-        GLFW.GLFW_KEY_UNKNOWN,
+    /** Declines or cancels it, hangs up when held, or puts the notification on top away. */
+    val NOTIFICATION_DECLINE: KeyMapping = KeyMapping(
+        "key.cobblemon_smartphone.notification_decline",
+        GLFW.GLFW_KEY_BACKSPACE,
         CATEGORY
     )
 
