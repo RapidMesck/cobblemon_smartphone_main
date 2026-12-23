@@ -15,6 +15,7 @@ import com.nbp.cobblemon_smartphone.network.packet.SyncEnergyConfigPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncHiddenActionsPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncQuickActionsPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncMutedPlayersPacket
+import com.nbp.cobblemon_smartphone.network.packet.SyncSmartwatchConfigPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncSocialMutePacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncUnreadPacket
 import com.nbp.cobblemon_smartphone.network.packet.SocialCapabilitiesPacket
@@ -22,7 +23,9 @@ import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneGpsItems
 import com.nbp.cobblemon_smartphone.network.packet.SyncThemePacket
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneItems
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneRecipeSerializers
+import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneSounds
 import com.nbp.cobblemon_smartphone.server.RotomServerManager
+import com.nbp.cobblemon_smartphone.server.SmartwatchServerManager
 import com.nbp.cobblemon_smartphone.social.CallManager
 import com.nbp.cobblemon_smartphone.social.SocialData
 import com.nbp.cobblemon_smartphone.util.ActionOrderStorage
@@ -30,6 +33,7 @@ import com.nbp.cobblemon_smartphone.util.HiddenActionsStorage
 import com.nbp.cobblemon_smartphone.util.MutedPlayersStorage
 import com.nbp.cobblemon_smartphone.util.QuickActionBindingsStorage
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
+import com.nbp.cobblemon_smartphone.util.SmartwatchHelper
 import com.nbp.cobblemon_smartphone.util.SocialMuteStorage
 import com.nbp.cobblemon_smartphone.util.ThemeStorage
 import net.fabricmc.api.ModInitializer
@@ -57,6 +61,8 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
         networkManager.registerServerHandlers()
 
         SmartphoneHelper.getSmartphoneImpl = { player -> SmartphoneCompatManager.getSmartphone(player) }
+        SmartwatchHelper.getWornSmartwatchImpl = { player -> SmartphoneCompatManager.getWornSmartwatch(player) }
+        SmartwatchHelper.hasWristSlotImpl = SmartphoneCompatManager::hasWristSlot
 
         val modContainer = FabricLoader.getInstance().getModContainer(CobblemonSmartphone.ID).orElse(null)
         if (modContainer != null) {
@@ -125,6 +131,8 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             SyncEnergyConfigPacket.fromServerConfig().sendToPlayer(handler.player)
             com.nbp.cobblemon_smartphone.network.packet.SyncRotomConfigPacket.fromServerConfig().sendToPlayer(handler.player)
             RotomServerManager.onPlayerJoin(handler.player)
+            SyncSmartwatchConfigPacket.fromServerConfig().sendToPlayer(handler.player)
+            SmartwatchServerManager.onPlayerJoin(handler.player)
         }
 
         // End any call a player was in when they disconnect, restoring the other side's voice group.
@@ -133,6 +141,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             CallManager.onLogout(server, player)
             TomsStorageRemoteSession.onLogout(player)
             RotomServerManager.onPlayerDisconnect(player)
+            SmartwatchServerManager.onPlayerDisconnect(player)
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearPlayerCooldowns(player.uuid)
             com.nbp.cobblemon_smartphone.social.SmartphoneInteractionManager.onLogout(player)
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.onPlayerDisconnect(player.uuid)
@@ -148,6 +157,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.clearAll()
             RotomServerManager.clearAll()
+            SmartwatchServerManager.clearAll()
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearAll()
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.clearAll()
             com.nbp.cobblemon_smartphone.social.SkinUrlResolver.clearAll()
@@ -163,6 +173,7 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
             TomsStorageRemoteSession.tick(server)
             ElectricPokemonCharger.tick(server)
             RotomServerManager.tick(server)
+            SmartwatchServerManager.tick(server)
             com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.tick(server)
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.tick(server)
         }
@@ -209,6 +220,12 @@ class CobblemonSmartphoneFabric : ModInitializer, Implementation {
     override fun registerRecipeSerializers() {
         CobblemonSmartphoneRecipeSerializers.register { resourceLocation, serializer ->
             Registry.register(CobblemonSmartphoneRecipeSerializers.registry, resourceLocation, serializer)
+        }
+    }
+
+    override fun registerSounds() {
+        CobblemonSmartphoneSounds.register { resourceLocation, sound ->
+            Registry.register(CobblemonSmartphoneSounds.registry, resourceLocation, sound)
         }
     }
 

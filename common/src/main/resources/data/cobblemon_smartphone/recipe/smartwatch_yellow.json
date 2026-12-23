@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "cobblemon_smartphone:smartwatch",
+  "pattern": [
+    " C ",
+    "IAR",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "cobblemon:yellow_apricorn"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "cobblemon_smartphone:smartwatch",
+    "count": 1,
+    "components": {
+      "minecraft:base_color": "yellow"
+    }
+  }
+}

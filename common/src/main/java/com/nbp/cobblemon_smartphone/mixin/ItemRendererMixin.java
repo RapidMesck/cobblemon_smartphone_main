@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nbp.cobblemon_smartphone.item.SmartphoneItem;
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem;
 import com.nbp.cobblemon_smartphone.skin.SmartphoneSkinHelper;
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper;
 import net.minecraft.client.Minecraft;
@@ -43,10 +44,6 @@ public abstract class ItemRendererMixin {
             int light,
             int overlay
     ) {
-        if (!(stack.getItem() instanceof SmartphoneItem smartphone)) {
-            return originalModel;
-        }
-
         // Only substitute the 3D model when actually held in a hand.
         // Every other context (GUI, GROUND, FIXED, HEAD …) keeps the flat 2D icon.
         boolean isHandContext =
@@ -56,6 +53,15 @@ public abstract class ItemRendererMixin {
                 || transformType == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
 
         var modelManager = Minecraft.getInstance().getModelManager();
+        if (stack.getItem() instanceof SmartwatchItem) {
+            return isHandContext
+                    ? modelManager.getModel(new ModelResourceLocation(SmartwatchItem.HAND_MODEL, "inventory"))
+                    : originalModel;
+        }
+        if (!(stack.getItem() instanceof SmartphoneItem smartphone)) {
+            return originalModel;
+        }
+
         if (isHandContext) {
             ResourceLocation handModelLocation = smartphone.getHandModel(stack);
             BakedModel customModel = modelManager.getModel(new ModelResourceLocation(handModelLocation, "inventory"));

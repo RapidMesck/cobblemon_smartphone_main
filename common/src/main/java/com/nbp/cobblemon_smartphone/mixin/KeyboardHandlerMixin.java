@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.mixin;
 
 import com.nbp.cobblemon_smartphone.client.RotomDroneClientManager;
 import com.nbp.cobblemon_smartphone.client.scanner.ScannerManager;
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWheel;
 import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,9 @@ public class KeyboardHandlerMixin {
                 ci.cancel();
             } else if (SocialPhotoClient.INSTANCE.isCameraActive()) {
                 SocialPhotoClient.INSTANCE.cancelCamera();
+                ci.cancel();
+            } else if (SmartwatchWheel.isOpen()) {
+                SmartwatchWheel.cancel();
                 ci.cancel();
             }
         }

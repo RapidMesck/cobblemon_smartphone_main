@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cobblemon_smartphone:item/smartwatch",
+    "layer1": "cobblemon_smartphone:item/smartwatch_shade1",
+    "layer2": "cobblemon_smartphone:item/smartwatch_shade2",
+    "layer3": "cobblemon_smartphone:item/smartwatch_shade3",
+    "layer4": "cobblemon_smartphone:item/smartwatch_shade4"
+  }
+}

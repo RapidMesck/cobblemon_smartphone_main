@@ -15,6 +15,11 @@ dependencies {
     // JEI (optional). Compile-time API only; discovered by JEI on NeoForge via @JeiPlugin and on
     // Fabric via the "jei_mod_plugin" entrypoint in fabric.mod.json.
     modCompileOnly "mezz.jei:jei-1.21.1-common-api:$rootProject.jei_version"
+    // Controlify (optional). Compile-time only; it finds compat/controlify via the "controlify" entrypoint
+    // in fabric.mod.json and via META-INF/services on NeoForge.
+    compileOnly("maven.modrinth:controlify:$rootProject.controlify_version") {
+        transitive = false
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 }
 

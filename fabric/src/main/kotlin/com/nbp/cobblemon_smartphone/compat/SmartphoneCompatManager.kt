@@ -9,6 +9,7 @@ import com.nbp.cobblemon_smartphone.compat.refinedstorage.RefinedStorageAccessIm
 import com.nbp.cobblemon_smartphone.compat.refinedstorage.RefinedStorageLink
 import com.nbp.cobblemon_smartphone.compat.trinkets.TrinketsCompat
 import com.nbp.cobblemon_smartphone.item.SmartphoneItem
+import com.nbp.cobblemon_smartphone.util.WornSmartwatch
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
@@ -129,6 +130,20 @@ object SmartphoneCompatManager {
 
         // Fallback to regular inventory check
         return player.inventory.items.firstOrNull { it.item is SmartphoneItem }
+    }
+
+    /** Whether any of the loaded mods adds the wrist slot of the smartwatch. */
+    fun hasWristSlot(): Boolean = trinketsLoaded || accessoriesLoaded
+
+    /** Gets the smartwatch worn in an accessory slot, or null. The inventory is not checked. */
+    fun getWornSmartwatch(player: Player): WornSmartwatch? {
+        return try {
+            (if (trinketsLoaded) TrinketsCompat.getEquippedSmartwatch(player) else null)
+                ?: if (accessoriesLoaded) AccessoriesCompat.getEquippedSmartwatch(player) else null
+        } catch (e: Throwable) {
+            CobblemonSmartphone.LOGGER.error("Error checking accessory slots for a smartwatch", e)
+            null
+        }
     }
 
     /**

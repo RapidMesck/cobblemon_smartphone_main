@@ -1,0 +1,8 @@
+{
+  "order": 101,
+  "size": 1,
+  "icon": "cobblemon_smartphone:slot/slot_smartwatch",
+  "validators": [
+    "curios:tag"
+  ]
+}

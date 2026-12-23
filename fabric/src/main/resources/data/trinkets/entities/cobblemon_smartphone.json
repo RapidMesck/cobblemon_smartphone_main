@@ -3,6 +3,7 @@
     "minecraft:player"
   ],
   "slots": [
-    "legs/smartphone"
+    "legs/smartphone",
+    "offhand/smartwatch"
   ]
 }

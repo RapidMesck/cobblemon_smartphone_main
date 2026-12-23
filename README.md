@@ -11,7 +11,7 @@ A Cobblemon addon that adds smartphone items with an extensible action system. B
 │       ├── api/              # Public API (SmartphoneAction, DatapackAction, registry)
 │       ├── client/           # Client-side code (GUI, keybinds, scanner)
 │       ├── config/           # JSON config loader
-│       ├── item/             # SmartphoneItem, SmartphoneColor enum (16 variants)
+│       ├── item/             # SmartphoneItem, SmartwatchItem, SmartphoneColor enum (16 variants)
 │       ├── network/          # Packets + handlers (packet/ and handler/ subpackages)
 │       ├── registry/         # Item registration via RegistryProvider
 │       ├── upgrade/          # Upgrade system (registry, helpers, SimulatedItemUse)
@@ -223,7 +223,8 @@ SmartphoneConfig
     ├── enableCobbleDollars: Boolean
     ├── enableWaystone: Boolean
     ├── enablePokedex: Boolean
-    └── enableScanner: Boolean
+    ├── enableScanner: Boolean
+    └── enableSmartwatch: Boolean // Synced to the clients: the server's value applies to everyone
 ```
 
 ## Datapack Action System
@@ -266,13 +267,15 @@ If the upgrade's addition item comes from another mod, no code changes are neede
 | Architectury | 13+ | Multi-loader abstraction |
 | Fabric API | 0.100+ | Fabric loader (Fabric target only) |
 | Kotlin for Forge | 4.11+ | Kotlin runtime on NeoForge |
-| Trinkets | 3.10+ | Optional (Fabric) — smartphone accessory slot |
-| Curios | 9.0+ | Optional (NeoForge) — smartphone accessory slot |
-| Accessories | 1.1.0-beta+ | Optional (Fabric & NeoForge) — smartphone accessory slot |
+| Trinkets | 3.10+ | Optional (Fabric) — smartphone and smartwatch accessory slots |
+| Curios | 9.0+ | Optional (NeoForge) — smartphone and smartwatch accessory slots |
+| Accessories | 1.1.0-beta+ | Optional (Fabric & NeoForge) — smartphone and smartwatch accessory slots |
+| Controlify | 2.0+ | Optional (Fabric & NeoForge) — smartwatch wheel with a controller |
 
 ## Documentation
 
 - [Datapack API](wiki/datapack-api.md) — Add actions via JSON
 - [Mod API](wiki/mod-api.md) — Add actions programmatically
+- [Smartwatch](wiki/smartwatch.md) — Wrist app wheel: crafting, controls, favorites and how to disable it
 - [Theme System & Creator Studio](wiki/themes.md) — Resource pack theme specification & standalone HTML Theme Creator Studio (`theme_creator.html`)
 - [Overview & Upgrade Recipes](wiki/README.md) — Index and smithing recipe format

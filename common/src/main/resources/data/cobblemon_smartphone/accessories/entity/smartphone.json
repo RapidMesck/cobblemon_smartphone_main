@@ -1,5 +1,5 @@
 {
   "replace": false,
   "entities": ["minecraft:player"],
-  "slots": ["smartphone"]
+  "slots": ["smartphone", "smartwatch"]
 }

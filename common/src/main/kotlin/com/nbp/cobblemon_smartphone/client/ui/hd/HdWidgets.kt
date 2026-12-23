@@ -776,6 +776,30 @@ class TabsNode(
         )
     }
 
+    /** Slots of the floating dock in the last frame, where the clicks are looked up. */
+    private var dockSlots: List<HdBounds> = emptyList()
+
+    /** Equal slots, except that the active one grows to fit its label when there are many tabs. */
+    private fun layoutDockSlots(dock: HdBounds, viewportScale: Float): List<HdBounds> {
+        val pad = 4f
+        val gap = 4f
+        val contentW = (dock.width - pad * 2f - gap * (items.size - 1)).coerceAtLeast(1f)
+        val equalW = contentW / items.size
+        val others = items.size - 1
+        val activeW = items.firstOrNull { it.id == activeId }?.takeIf { others > 0 && it.label.isNotEmpty() }?.let { active ->
+            val iconW = if (active.icon != null) DOCK_ICON_SIZE + 4f else 0f
+            val textW = HdTextLayout.measureWidthDp(active.label, DOCK_FONT_SIZE, HdTextLayout.Weight.BOLD, viewportScale)
+            (iconW + textW + 11f).coerceAtMost(contentW - minOf(equalW, 24f) * others).coerceAtLeast(equalW)
+        } ?: equalW
+        val otherW = if (others > 0) (contentW - activeW) / others else equalW
+        var x = dock.x + pad
+        return items.map { item ->
+            val slot = HdBounds(x, dock.y + pad, if (item.id == activeId) activeW else otherW, (dock.height - pad * 2f).coerceAtLeast(14f))
+            x = slot.right + gap
+            slot
+        }
+    }
+
     override fun renderContent(rc: HdRenderContext) {
         if (items.isEmpty()) return
         val c = rc.colors
@@ -786,16 +810,10 @@ class TabsNode(
             rc.canvas.shadow(dock.x, dock.y, dock.width, dock.height, 14f, blur = 8f, offsetY = 2f, color = 0x45000000)
             rc.canvas.rect(dock.x, dock.y, dock.width, dock.height, c.headerNavy, 14f, 0.8f, 0x33FFFFFF)
 
-            val pad = 4f
-            val gap = 4f
-            val contentW = (dock.width - pad * 2f - gap * (items.size - 1)).coerceAtLeast(1f)
-            val slotW = contentW / items.size
-            val slotH = (dock.height - pad * 2f).coerceAtLeast(14f)
-            val sy = dock.y + pad
-
+            dockSlots = layoutDockSlots(dock, rc.viewportScale)
             items.forEachIndexed { idx, item ->
-                val sx = dock.x + pad + idx * (slotW + gap)
-                val slotBounds = HdBounds(sx, sy, slotW, slotH)
+                val slotBounds = dockSlots[idx]
+                val (sx, sy, slotW, slotH) = slotBounds
                 val hovered = slotBounds.contains(rc.mouseDpX, rc.mouseDpY)
                 val active = item.id == activeId
 
@@ -807,12 +825,12 @@ class TabsNode(
                 }
 
                 val fg = if (active) c.textPrimary else c.textMuted
-                val iconSize = 12f
+                val iconSize = DOCK_ICON_SIZE
                 val showLabel = active && item.label.isNotEmpty()
                 val labelGap = if (showLabel && item.icon != null) 4f else 0f
                 val maxTxtW = (slotW - 10f - (if (item.icon != null) iconSize + labelGap else 0f)).coerceAtLeast(0f)
-                val trimmed = if (showLabel) rc.canvas.truncate(item.label, maxTxtW, 8.2f, HdTextLayout.Weight.BOLD) else ""
-                val txtW = if (trimmed.isNotEmpty()) rc.canvas.measureText(trimmed, 8.2f, HdTextLayout.Weight.BOLD) else 0f
+                val trimmed = if (showLabel) rc.canvas.truncate(item.label, maxTxtW, DOCK_FONT_SIZE, HdTextLayout.Weight.BOLD) else ""
+                val txtW = if (trimmed.isNotEmpty()) rc.canvas.measureText(trimmed, DOCK_FONT_SIZE, HdTextLayout.Weight.BOLD) else 0f
                 val totalW = (if (item.icon != null) iconSize else 0f) + labelGap + txtW
                 var penX = sx + (slotW - totalW) * 0.5f
 
@@ -825,8 +843,8 @@ class TabsNode(
                     penX += iconSize + labelGap
                 }
                 if (trimmed.isNotEmpty()) {
-                    val lineH = rc.canvas.lineHeight(8.2f, HdTextLayout.Weight.BOLD)
-                    rc.canvas.text(trimmed, penX, sy + (slotH - lineH) * 0.5f, 8.2f, fg, HdTextLayout.Weight.BOLD)
+                    val lineH = rc.canvas.lineHeight(DOCK_FONT_SIZE, HdTextLayout.Weight.BOLD)
+                    rc.canvas.text(trimmed, penX, sy + (slotH - lineH) * 0.5f, DOCK_FONT_SIZE, fg, HdTextLayout.Weight.BOLD)
                 }
             }
             return
@@ -887,9 +905,8 @@ class TabsNode(
         if (style == Style.FLOATING_DOCK) {
             val dock = floatingDockBounds(inner)
             if (!dock.contains(dpX, dpY)) return false
-            val pad = 4f
-            val contentW = (dock.width - pad * 2f).coerceAtLeast(1f)
-            val idx = ((dpX - (dock.x + pad)) / (contentW / items.size)).toInt().coerceIn(0, items.lastIndex)
+            // The gap after a slot belongs to it
+            val idx = dockSlots.indexOfLast { dpX >= it.x }.coerceAtLeast(0)
             onSelect?.invoke(items[idx].id)
             return true
         }
@@ -898,6 +915,11 @@ class TabsNode(
         val idx = ((dpX - inner.x) / slotW).toInt().coerceIn(0, items.lastIndex)
         onSelect?.invoke(items[idx].id)
         return true
+    }
+
+    private companion object {
+        const val DOCK_ICON_SIZE = 12f
+        const val DOCK_FONT_SIZE = 8.2f
     }
 }
 

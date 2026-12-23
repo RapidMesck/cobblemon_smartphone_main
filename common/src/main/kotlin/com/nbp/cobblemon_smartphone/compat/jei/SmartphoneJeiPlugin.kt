@@ -2,6 +2,8 @@ package com.nbp.cobblemon_smartphone.compat.jei
 
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.item.SmartphoneColor
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
+import com.nbp.cobblemon_smartphone.item.getSmartwatchColor
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneItems
 import com.nbp.cobblemon_smartphone.upgrade.getCustomBatteryUpgradeKey
 import com.nbp.cobblemon_smartphone.upgrade.getSdCardUpgrade
@@ -67,6 +69,18 @@ class SmartphoneJeiPlugin : IModPlugin {
             }
         )
 
+        registration.registerSubtypeInterpreter(
+            CobblemonSmartphoneItems.SMARTWATCH,
+            object : ISubtypeInterpreter<ItemStack> {
+                override fun getSubtypeData(ingredient: ItemStack, context: UidContext): Any =
+                    ingredient.getSmartwatchColor()
+
+                @Deprecated("Deprecated in JEI API")
+                override fun getLegacyStringSubtypeInfo(ingredient: ItemStack, context: UidContext): String =
+                    ingredient.getSmartwatchColor().modelName
+            }
+        )
+
         val batteryInterpreter = object : ISubtypeInterpreter<ItemStack> {
             override fun getSubtypeData(ingredient: ItemStack, context: UidContext): Any? =
                 ingredient.getCustomBatteryUpgradeKey()
@@ -81,29 +95,29 @@ class SmartphoneJeiPlugin : IModPlugin {
     }
 
     override fun registerRecipes(registration: IRecipeRegistration) {
-        val group = "${CobblemonSmartphone.ID}.smartphone_dyeing"
-        val dyeRecipes: List<RecipeHolder<CraftingRecipe>> = SmartphoneColor.entries.map { targetColor ->
-            val targetPhone = CobblemonSmartphoneItems.getSmartphone(targetColor)
-            val otherPhones = SmartphoneColor.entries
-                .filter { it != targetColor }
-                .map { ItemStack(CobblemonSmartphoneItems.getSmartphone(it)) }
-            val ingredients = NonNullList.of(
-                Ingredient.EMPTY,
-                Ingredient.of(otherPhones.stream()),
-                Ingredient.of(DyeItem.byColor(targetColor.toDyeColor()))
-            )
-            val recipe = ShapelessRecipe(
-                group,
-                CraftingBookCategory.MISC,
-                ItemStack(targetPhone),
-                ingredients
-            )
-            val id = ResourceLocation.fromNamespaceAndPath(
-                CobblemonSmartphone.ID,
-                "smartphone_dyeing_${targetColor.modelName}"
-            )
-            RecipeHolder(id, recipe)
-        }
+        val dyeRecipes = dyeRecipes("smartphone_dyeing") { ItemStack(CobblemonSmartphoneItems.getSmartphone(it)) } +
+            dyeRecipes("smartwatch_dyeing", SmartwatchItem::createColored)
         registration.addRecipes(RecipeTypes.CRAFTING, dyeRecipes)
+    }
+
+    /** One displayed recipe per target color, accepting a device of any other color. */
+    private fun dyeRecipes(
+        name: String,
+        deviceOf: (SmartphoneColor) -> ItemStack
+    ): List<RecipeHolder<CraftingRecipe>> = SmartphoneColor.entries.map { targetColor ->
+        val otherDevices = SmartphoneColor.entries.filter { it != targetColor }.map(deviceOf)
+        val ingredients = NonNullList.of(
+            Ingredient.EMPTY,
+            Ingredient.of(otherDevices.stream()),
+            Ingredient.of(DyeItem.byColor(targetColor.toDyeColor()))
+        )
+        val recipe = ShapelessRecipe(
+            "${CobblemonSmartphone.ID}.$name",
+            CraftingBookCategory.MISC,
+            deviceOf(targetColor),
+            ingredients
+        )
+        val id = ResourceLocation.fromNamespaceAndPath(CobblemonSmartphone.ID, "${name}_${targetColor.modelName}")
+        RecipeHolder(id, recipe)
     }
 }

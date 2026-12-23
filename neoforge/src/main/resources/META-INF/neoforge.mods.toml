@@ -73,6 +73,13 @@ versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
 
+[[dependencies.cobblemon_smartphone]]
+modId = "controlify"
+type = "optional"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+
 [[mixins]]
 config = "cobblemonsmartphone.mixins.json"
 

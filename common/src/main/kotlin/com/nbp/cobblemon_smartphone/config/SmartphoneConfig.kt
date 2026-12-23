@@ -92,6 +92,7 @@ class SmartphoneConfig {
         val enableScanner: Boolean = true
         val enableCrafting: Boolean = true
         val enableQuickActions: Boolean = true
+        val enableSmartwatch: Boolean = true
         val enableSocial: Boolean = true
         val enableCalls: Boolean = true
         val enableRotom: Boolean = true

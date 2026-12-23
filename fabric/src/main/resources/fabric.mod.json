@@ -27,6 +27,9 @@
     ],
     "jei_mod_plugin": [
       "com.nbp.cobblemon_smartphone.compat.jei.SmartphoneJeiPlugin"
+    ],
+    "controlify": [
+      "com.nbp.cobblemon_smartphone.compat.controlify.ControlifyCompat"
     ]
   },
   "mixins": [
@@ -49,6 +52,7 @@
     "voicechat": "*",
     "waystones": "*",
     "rctmod": "*",
-    "jei": "*"
+    "jei": "*",
+    "controlify": "*"
   }
 }

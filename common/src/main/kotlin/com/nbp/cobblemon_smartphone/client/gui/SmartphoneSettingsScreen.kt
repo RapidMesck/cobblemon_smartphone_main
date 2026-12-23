@@ -6,6 +6,8 @@ import com.nbp.cobblemon_smartphone.api.SmartphoneActionOrder
 import com.nbp.cobblemon_smartphone.api.SmartphoneActionRegistry
 import com.nbp.cobblemon_smartphone.api.SmartphoneHiddenActions
 import com.nbp.cobblemon_smartphone.client.keybind.SmartphoneKeybinds
+import com.nbp.cobblemon_smartphone.client.smartwatch.FavoriteSlots
+import com.nbp.cobblemon_smartphone.client.smartwatch.WheelPages
 import com.nbp.cobblemon_smartphone.client.ui.hd.BadgeNode
 import com.nbp.cobblemon_smartphone.client.ui.hd.ButtonNode
 import com.nbp.cobblemon_smartphone.client.ui.hd.HdAlign
@@ -53,6 +55,7 @@ import com.nbp.cobblemon_smartphone.upgrade.getBatteryUpgradeKey
 import com.nbp.cobblemon_smartphone.upgrade.hasUpgrade
 import com.nbp.cobblemon_smartphone.upgrade.isBatteryUpgradeFor
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
+import com.nbp.cobblemon_smartphone.util.SmartwatchHelper
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -61,14 +64,18 @@ import kotlin.math.roundToInt
 
 /**
  * Large-screen smartphone settings built on the unified HD/Pixel [HdPhoneScreen] UI engine.
- * Provides dedicated tabs for Apps (ordering, visibility, hotkeys), Themes, Skins, and Display (HD/Pixel & UI Scale).
+ * Provides dedicated tabs for Apps (ordering, visibility, hotkeys), Watch (smartwatch favorites), Themes, Skins, and
+ * Display (HD/Pixel & UI Scale).
+ *
+ * @param favoriteSlot smartwatch favorite that starts selected
  */
 class SmartphoneSettingsScreen(
     color: SmartphoneColor,
     smartphoneStack: ItemStack? = null,
     initialTab: SettingsTab = SettingsTab.APPS,
     scaleOverride: Float? = null,
-    styleOverride: HdUiStyle? = null
+    styleOverride: HdUiStyle? = null,
+    favoriteSlot: Int? = null
 ) : HdPhoneScreen(
     color = color,
     smartphoneStack = smartphoneStack,
@@ -79,6 +86,7 @@ class SmartphoneSettingsScreen(
 
     enum class SettingsTab {
         APPS,
+        WATCH,
         THEMES,
         SKINS,
         BATTERY,
@@ -109,6 +117,14 @@ class SmartphoneSettingsScreen(
         .toMutableList()
     private val slotBindings = QuickActionBindings.currentBindings().toMutableMap()
     private val hiddenIds = SmartphoneHiddenActions.currentHidden().toMutableSet()
+
+    private val favorites = FavoriteSlots(slotBindings) { SmartphoneActionRegistry.getActionById(it) != null }
+    private val favoritesEditor = SmartwatchFavoritesEditor(
+        slots = favorites,
+        selected = favoriteSlot,
+        playClick = ::playClickSound,
+        showMessage = { showToast(it) }
+    )
 
     private var currentTab = initialTab
     private var selectedThemeId: String = SmartphoneTheme.DEFAULT_ID
@@ -226,9 +242,14 @@ class SmartphoneSettingsScreen(
         if (!energyEnabled && currentTab == SettingsTab.BATTERY) {
             currentTab = SettingsTab.APPS
         }
+        val watchEnabled = SmartwatchHelper.isEnabled()
+        if (!watchEnabled && currentTab == SettingsTab.WATCH) {
+            currentTab = SettingsTab.APPS
+        }
 
         val subtitle = when (currentTab) {
             SettingsTab.APPS -> "${orderedIds.size - hiddenIds.size}/${orderedIds.size} ${tr("cobblemon_smartphone.settings.tab.apps")}"
+            SettingsTab.WATCH -> tr("cobblemon_smartphone.smartwatch.favorites.subtitle", favorites.count, WheelPages.SECTORS)
             SettingsTab.THEMES -> "${themes.size} ${tr("cobblemon_smartphone.settings.tab.themes")}"
             SettingsTab.SKINS -> "${skins.size} ${tr("cobblemon_smartphone.settings.tab.skins")}"
             SettingsTab.BATTERY -> {
@@ -239,6 +260,7 @@ class SmartphoneSettingsScreen(
         }
         val headerIcon = when (currentTab) {
             SettingsTab.APPS -> HdIconAtlas.Icon.FEED
+            SettingsTab.WATCH -> HdIconAtlas.Icon.WATCH
             SettingsTab.THEMES -> HdIconAtlas.Icon.SPARKLES
             SettingsTab.SKINS -> HdIconAtlas.Icon.STAR
             SettingsTab.BATTERY -> HdIconAtlas.Icon.PLUS
@@ -252,22 +274,30 @@ class SmartphoneSettingsScreen(
             iconColor = HdColorSpec.Token("primary")
         )
 
-        builder.scroll(
-            scrollId = "settings_scroll_${currentTab.name}",
-            gap = 6f,
-            padding = HdPadding.symmetric(horizontal = 7f, vertical = 5f)
-        ) { body ->
-            when (currentTab) {
-                SettingsTab.APPS -> buildAppsList(body, theme)
-                SettingsTab.THEMES -> buildThemesGrid(body, theme)
-                SettingsTab.SKINS -> buildSkinsGrid(body)
-                SettingsTab.BATTERY -> buildBatteryTab(body)
-                SettingsTab.DISPLAY -> buildDisplayTab(body)
+        if (currentTab == SettingsTab.WATCH) {
+            buildWatchTab(builder, theme)
+        } else {
+            builder.scroll(
+                scrollId = "settings_scroll_${currentTab.name}",
+                gap = 6f,
+                padding = HdPadding.symmetric(horizontal = 7f, vertical = 5f)
+            ) { body ->
+                when (currentTab) {
+                    SettingsTab.APPS -> buildAppsList(body, theme)
+                    SettingsTab.WATCH -> Unit
+                    SettingsTab.THEMES -> buildThemesGrid(body, theme)
+                    SettingsTab.SKINS -> buildSkinsGrid(body)
+                    SettingsTab.BATTERY -> buildBatteryTab(body)
+                    SettingsTab.DISPLAY -> buildDisplayTab(body)
+                }
             }
         }
 
         val tabItems = buildList {
             add(TabsNode.TabItem(SettingsTab.APPS.name, tr("cobblemon_smartphone.settings.tab.apps"), HdIconAtlas.Icon.FEED))
+            if (watchEnabled) {
+                add(TabsNode.TabItem(SettingsTab.WATCH.name, tr("cobblemon_smartphone.settings.tab.watch"), HdIconAtlas.Icon.WATCH))
+            }
             add(TabsNode.TabItem(SettingsTab.THEMES.name, tr("cobblemon_smartphone.settings.tab.themes"), HdIconAtlas.Icon.SPARKLES))
             add(TabsNode.TabItem(SettingsTab.SKINS.name, tr("cobblemon_smartphone.settings.tab.skins"), HdIconAtlas.Icon.STAR))
             if (energyEnabled) {
@@ -285,6 +315,7 @@ class SmartphoneSettingsScreen(
                 if (currentTab != next) {
                     playClickSound()
                     currentTab = next
+                    if (next == SettingsTab.WATCH) favoritesEditor.open()
                 }
             }
         )
@@ -393,6 +424,19 @@ class SmartphoneSettingsScreen(
                 }
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // WATCH TAB — The app wheel of the smartwatch, where the favorites are placed
+    // -------------------------------------------------------------------------
+    private fun buildWatchTab(builder: HdBuilder, theme: SmartphoneTheme) {
+        val enabled = SmartphoneActionRegistry.getEnabledActions().associateBy { it.id }
+        favoritesEditor.build(
+            builder = builder,
+            theme = theme,
+            apps = orderedIds.mapNotNull(enabled::get),
+            visibleApps = orderedIds.filter { it in enabled && it !in hiddenIds }
+        )
     }
 
     private data class PreviewCrop(

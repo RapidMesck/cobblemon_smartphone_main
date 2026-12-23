@@ -14,6 +14,9 @@ import com.nbp.cobblemon_smartphone.client.gui.StructureCompassOverlay
 import com.nbp.cobblemon_smartphone.client.keybind.QuickActionDispatcher
 import com.nbp.cobblemon_smartphone.client.keybind.SmartphoneKeybinds
 import com.nbp.cobblemon_smartphone.client.render.RotomClientManager
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchHologramRenderer
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWearers
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWheel
 import com.nbp.cobblemon_smartphone.client.social.CallClientTicker
 import com.nbp.cobblemon_smartphone.client.social.SocialClientSession
 import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient
@@ -57,6 +60,8 @@ object CobblemonSmartphoneNeoForgeTickHandler {
             CallOverlay.pressHangup()
         }
         NeoForgeSmartphoneKeybindHandler.onClientTick(net.minecraft.client.Minecraft.getInstance())
+        SmartwatchWheel.tick()
+        SmartwatchWearers.tick()
         CallClientTicker.tick()
         RotomClientManager.tick()
         RotomDroneClientManager.tick()
@@ -73,6 +78,7 @@ object CobblemonSmartphoneNeoForgeTickHandler {
             RotomDroneOverlay.render(event.guiGraphics)
             return
         }
+        SmartwatchHologramRenderer.render(event.guiGraphics)
         CallOverlay.render(event.guiGraphics)
         GpsCompassOverlay.render(event.guiGraphics)
         StructureCompassOverlay.render(event.guiGraphics)
@@ -92,6 +98,8 @@ object CobblemonSmartphoneNeoForgeTickHandler {
         RotomTrackerClientState.reset()
         RotomScannerClientState.reset()
         RotomDroneClientManager.reset()
+        SmartwatchWheel.reset()
+        SmartwatchWearers.reset()
         RotomClientManager.reset()
         com.nbp.cobblemon_smartphone.util.SmartphoneHelper.clearClientContext()
         com.nbp.cobblemon_smartphone.ui.datapack.DatapackScreenClientState.clear()

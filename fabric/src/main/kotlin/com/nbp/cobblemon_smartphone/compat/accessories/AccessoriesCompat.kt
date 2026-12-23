@@ -2,7 +2,10 @@ package com.nbp.cobblemon_smartphone.compat.accessories
 
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.item.SmartphoneItem
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
+import com.nbp.cobblemon_smartphone.util.WornSmartwatch
 import io.wispforest.accessories.api.AccessoriesCapability
+import io.wispforest.accessories.api.slot.SlotEntryReference
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 
@@ -20,12 +23,23 @@ object AccessoriesCompat {
     /**
      * @return the smartphone ItemStack equipped in any Accessories slot, or null.
      */
-    fun getEquippedSmartphone(player: Player): ItemStack? {
+    fun getEquippedSmartphone(player: Player): ItemStack? = findEquipped(player) { it.item is SmartphoneItem }?.stack()
+
+    /**
+     * @return the smartwatch equipped in any Accessories slot, or null.
+     */
+    fun getEquippedSmartwatch(player: Player): WornSmartwatch? {
+        val entry = findEquipped(player) { it.item is SmartwatchItem } ?: return null
+        val slot = entry.reference()
+        return WornSmartwatch(entry.stack(), visible = slot.slotContainer()?.shouldRender(slot.slot()) ?: true)
+    }
+
+    private fun findEquipped(player: Player, matches: (ItemStack) -> Boolean): SlotEntryReference? {
         return try {
             val capability = AccessoriesCapability.get(player) ?: return null
-            capability.getFirstEquipped { stack -> stack.item is SmartphoneItem }?.stack()
+            capability.getFirstEquipped { stack -> matches(stack) }
         } catch (e: Exception) {
-            CobblemonSmartphone.LOGGER.debug("Error getting smartphone from Accessories: ${e.message}")
+            CobblemonSmartphone.LOGGER.debug("Error reading Accessories slots: ${e.message}")
             null
         }
     }

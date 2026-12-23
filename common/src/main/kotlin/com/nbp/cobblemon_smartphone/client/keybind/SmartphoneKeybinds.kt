@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.client.keybind
 
 import com.cobblemon.mod.common.CobblemonSounds
 import com.nbp.cobblemon_smartphone.client.gui.SmartphoneScreen
+import com.nbp.cobblemon_smartphone.client.smartwatch.WheelPages
 import com.nbp.cobblemon_smartphone.item.SmartphoneItem
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
@@ -34,6 +35,13 @@ object SmartphoneKeybinds {
         CATEGORY
     )
 
+    /** Held to raise the smartwatch and aim at an app, released to open it. */
+    val SMARTWATCH: KeyMapping = KeyMapping(
+        "key.cobblemon_smartphone.smartwatch",
+        GLFW.GLFW_KEY_Z,
+        CATEGORY
+    )
+
     // Call answer/decline hotkeys. Registered only when Simple Voice Chat is present (see the
     // platform client initializers). "Decline" doubles as cancel (outgoing) and hang up (in-call).
     val ANSWER_CALL: KeyMapping = KeyMapping(
@@ -48,7 +56,8 @@ object SmartphoneKeybinds {
         CATEGORY
     )
 
-    const val QUICK_ACTION_SLOT_COUNT = 6
+    /** One per sector of the smartwatch wheel, which shows the same slots as its favorites. */
+    const val QUICK_ACTION_SLOT_COUNT = WheelPages.SECTORS
 
     val QUICK_ACTION_SLOTS: List<KeyMapping> = (0 until QUICK_ACTION_SLOT_COUNT).map { index ->
         KeyMapping(

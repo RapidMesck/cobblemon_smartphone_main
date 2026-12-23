@@ -7,6 +7,7 @@ import com.nbp.neoforge.compat.refinedstorage.RefinedStorageAccessImpl
 import com.nbp.cobblemon_smartphone.compat.ae2.AE2AccessHolder
 import com.nbp.neoforge.compat.ae2.AE2AccessImpl
 import com.nbp.cobblemon_smartphone.item.SdCardItem
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneItems
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
 import net.neoforged.api.distmarker.Dist
@@ -35,6 +36,7 @@ object CobblemonSmartphoneNeoForgeClient {
             { stack, tintIndex -> if (tintIndex == 1) SdCardItem.getTintColor(stack) else -1 },
             CobblemonSmartphoneItems.SD_CARD
         )
+        event.register(SmartwatchItem::getTintColor, CobblemonSmartphoneItems.SMARTWATCH)
     }
 
     @SubscribeEvent
@@ -43,6 +45,7 @@ object CobblemonSmartphoneNeoForgeClient {
         event.register(SCANNER)
         event.register(SmartphoneKeybinds.DISMISS_DIALOGUE)
         event.register(SmartphoneKeybinds.ROTOM_DRONE)
+        event.register(SmartphoneKeybinds.SMARTWATCH)
         SmartphoneKeybinds.QUICK_ACTION_SLOTS.forEach { event.register(it) }
         // Call hotkeys only make sense (and only appear in Controls) when Simple Voice Chat is present.
         if (VoiceChatBridge.isModPresent) {

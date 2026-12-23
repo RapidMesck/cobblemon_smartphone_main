@@ -13,6 +13,9 @@ import com.nbp.cobblemon_smartphone.client.gui.StructureCompassOverlay
 import com.nbp.cobblemon_smartphone.client.keybind.QuickActionDispatcher
 import com.nbp.cobblemon_smartphone.client.keybind.SmartphoneKeybinds
 import com.nbp.cobblemon_smartphone.client.render.RotomClientManager
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchHologramRenderer
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWearers
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWheel
 import com.nbp.cobblemon_smartphone.client.social.CallClientTicker
 import com.nbp.cobblemon_smartphone.client.social.SocialClientSession
 import com.nbp.cobblemon_smartphone.client.social.SocialPhotoClient
@@ -22,6 +25,7 @@ import com.nbp.cobblemon_smartphone.compat.refinedstorage.RefinedStorageAccessIm
 import net.fabricmc.loader.api.FabricLoader
 import com.nbp.cobblemon_smartphone.item.SdCardItem
 import com.nbp.cobblemon_smartphone.item.SmartphoneColor
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneItems
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
@@ -68,6 +72,7 @@ class CobblemonSmartphoneFabricClient : ClientModInitializer {
             { stack, tintIndex -> if (tintIndex == 1) SdCardItem.getTintColor(stack) else -1 },
             CobblemonSmartphoneItems.SD_CARD
         )
+        ColorProviderRegistry.ITEM.register(SmartwatchItem::getTintColor, CobblemonSmartphoneItems.SMARTWATCH)
 
         ModelLoadingPlugin.register { context ->
             SmartphoneColor.entries.forEach { color ->
@@ -75,6 +80,7 @@ class CobblemonSmartphoneFabricClient : ClientModInitializer {
                 context.addModels(color.getRotomModelPath())
             }
             context.addModels(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobblemon_smartphone", "item/rotom"))
+            context.addModels(SmartwatchItem.HAND_MODEL)
             Minecraft.getInstance()?.resourceManager?.let { rm ->
                 com.nbp.cobblemon_smartphone.skin.SmartphoneSkinRegistry.ensureLoaded(rm)
             }
@@ -87,6 +93,7 @@ class CobblemonSmartphoneFabricClient : ClientModInitializer {
         KeyBindingHelper.registerKeyBinding(SmartphoneKeybinds.SCANNER)
         KeyBindingHelper.registerKeyBinding(SmartphoneKeybinds.DISMISS_DIALOGUE)
         KeyBindingHelper.registerKeyBinding(SmartphoneKeybinds.ROTOM_DRONE)
+        KeyBindingHelper.registerKeyBinding(SmartphoneKeybinds.SMARTWATCH)
         SmartphoneKeybinds.QUICK_ACTION_SLOTS.forEach { KeyBindingHelper.registerKeyBinding(it) }
         // Call hotkeys only make sense (and only appear in Controls) when Simple Voice Chat is present.
         if (VoiceChatBridge.isModPresent) {
@@ -120,6 +127,8 @@ class CobblemonSmartphoneFabricClient : ClientModInitializer {
                 CallOverlay.pressHangup()
             }
             FabricSmartphoneKeybindHandler.onClientTick(client)
+            SmartwatchWheel.tick()
+            SmartwatchWearers.tick()
             CallClientTicker.tick()
             RotomClientManager.tick()
             RotomDroneClientManager.tick()
@@ -136,6 +145,7 @@ class CobblemonSmartphoneFabricClient : ClientModInitializer {
                 RotomDroneOverlay.render(guiGraphics)
                 return@HudRenderCallback
             }
+            SmartwatchHologramRenderer.render(guiGraphics)
             CallOverlay.render(guiGraphics)
             GpsCompassOverlay.render(guiGraphics)
             StructureCompassOverlay.render(guiGraphics)
@@ -154,6 +164,8 @@ class CobblemonSmartphoneFabricClient : ClientModInitializer {
             RotomTrackerClientState.reset()
             RotomScannerClientState.reset()
             RotomDroneClientManager.reset()
+            SmartwatchWheel.reset()
+            SmartwatchWearers.reset()
             RotomClientManager.reset()
             SmartphoneHelper.clearClientContext()
             DatapackScreenClientState.clear()

@@ -5,6 +5,7 @@ import com.nbp.cobblemon_smartphone.energy.getEnergy
 import com.nbp.cobblemon_smartphone.energy.getMaxEnergy
 import com.nbp.cobblemon_smartphone.energy.isInfiniteEnergy
 import com.nbp.cobblemon_smartphone.energy.setEnergy
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneItems
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
@@ -53,7 +54,7 @@ class SmartphoneFabricEnergyStorage(private val context: ContainerItemContext) :
         fun register() {
             EnergyStorage.ITEM.registerForItems(
                 { _, context -> SmartphoneFabricEnergyStorage(context) },
-                *CobblemonSmartphoneItems.all().toTypedArray()
+                *CobblemonSmartphoneItems.all().filter { it !is SmartwatchItem }.toTypedArray()
             )
         }
     }

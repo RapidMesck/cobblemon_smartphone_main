@@ -1,0 +1,25 @@
+{
+  "smartwatch.close": {
+    "subtitle": "subtitles.cobblemon_smartphone.smartwatch.close",
+    "sounds": [
+      "cobblemon_smartphone:smartwatch/close"
+    ]
+  },
+  "smartwatch.page": {
+    "sounds": [
+      "cobblemon_smartphone:smartwatch/page"
+    ]
+  },
+  "smartwatch.select": {
+    "subtitle": "subtitles.cobblemon_smartphone.smartwatch.select",
+    "sounds": [
+      "cobblemon_smartphone:smartwatch/select"
+    ]
+  },
+  "smartwatch.denied": {
+    "subtitle": "subtitles.cobblemon_smartphone.smartwatch.denied",
+    "sounds": [
+      "cobblemon_smartphone:smartwatch/denied"
+    ]
+  }
+}

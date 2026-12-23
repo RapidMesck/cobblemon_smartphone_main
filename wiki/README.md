@@ -19,6 +19,7 @@ Welcome to the Cobblemon Smartphone developer documentation. This mod provides a
 | Require a smartphone upgrade to unlock an action | Both APIs support this |
 | Customize wallpapers, colors, frames, and icons | [Theme System](themes.md) |
 | Customize 3D Smartphone & Rotom models (skins/cases) | [3D Skin & Case System](skins.md) |
+| Use, set up or disable the smartwatch | [Smartwatch](smartwatch.md) |
 | Configure cooldowns, feature toggles, or upgrade checks | [Mod Configuration](#mod-configuration) |
 
 ## Supported Versions
@@ -135,7 +136,8 @@ The file is created automatically on first load and rewritten with any missing d
     "enableCobbleDollars": true,
     "enableWaystone": true,
     "enablePokedex": true,
-    "enableScanner": true
+    "enableScanner": true,
+    "enableSmartwatch": true
   }
 }
 ```
@@ -144,7 +146,7 @@ The file is created automatically on first load and rewritten with any missing d
 |---|---|---|---|
 | `ignoreUpgrades` | String array | `[]` | Action IDs listed here ignore their upgrade requirement. Built-in and datapack actions not listed still require the matching smithing upgrade. Ex: `["cobblemon_smartphone:cobblenav_pokenav","cobblemon_smartphone:waystones_warp_stone"]` |
 | `cooldowns` | Object | See example | Cooldown values, in seconds, for built-in actions. |
-| `features` | Object | See example | Toggles for built-in smartphone actions. Disabled features remain hidden even when their action ID is listed in `ignoreUpgrades`. |
+| `features` | Object | See example | Toggles for built-in smartphone actions. Disabled features remain hidden even when their action ID is listed in `ignoreUpgrades`. `enableSmartwatch` turns the [smartwatch](smartwatch.md#disabling-it) on or off for the whole server. |
 
 ## Upgrade Smithing Recipe Format
 

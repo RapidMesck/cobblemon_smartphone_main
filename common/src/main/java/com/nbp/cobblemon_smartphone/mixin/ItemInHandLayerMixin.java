@@ -2,6 +2,7 @@ package com.nbp.cobblemon_smartphone.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nbp.cobblemon_smartphone.client.render.RotomClientManager;
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWearers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.world.entity.HumanoidArm;
@@ -34,6 +35,23 @@ public abstract class ItemInHandLayerMixin {
             CallbackInfo ci
     ) {
         if (entity instanceof Player player && RotomClientManager.INSTANCE.isPlayerSelfie(player.getUUID())) {
+            ci.cancel();
+        }
+    }
+
+    /** The hand of the smartwatch arm puts its item away during the gesture, as in first person. */
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void cobblemonsmartphone$hideItemOnSmartwatchArm(
+            LivingEntity entity,
+            ItemStack stack,
+            ItemDisplayContext context,
+            HumanoidArm arm,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource,
+            int packedLight,
+            CallbackInfo ci
+    ) {
+        if (entity instanceof Player player && arm == SmartwatchWearers.watchArm(player) && SmartwatchWearers.armProgress(player) > 0.0F) {
             ci.cancel();
         }
     }

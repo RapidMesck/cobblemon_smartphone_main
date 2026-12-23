@@ -230,6 +230,7 @@ object CobblemonSmartphone {
         this.implementation = implementation
         implementation.registerItems()
         implementation.registerRecipeSerializers()
+        implementation.registerSounds()
         implementation.registerReloadListeners()
         implementation.registerCommands()
         registerDefaultActions()

@@ -75,8 +75,8 @@ class SmartphoneDyeRecipeTest {
 
     private fun testRecipe(): SmartphoneDyeRecipe = SmartphoneDyeRecipe(
         CraftingBookCategory.MISC,
-        smartphoneColorOf = { mockItemToColor[it] },
-        targetItemFor = { colorToMockItem.getValue(it) }
+        colorOf = { mockItemToColor[it.item] },
+        recolor = { stack, color -> stack.transmuteCopy(colorToMockItem.getValue(color), 1) }
     )
 
     private fun craftingInput(vararg stacks: ItemStack): CraftingInput {

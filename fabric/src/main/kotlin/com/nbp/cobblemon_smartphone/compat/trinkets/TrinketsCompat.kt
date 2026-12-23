@@ -2,6 +2,8 @@ package com.nbp.cobblemon_smartphone.compat.trinkets
 
 import com.nbp.cobblemon_smartphone.CobblemonSmartphone
 import com.nbp.cobblemon_smartphone.item.SmartphoneItem
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
+import com.nbp.cobblemon_smartphone.util.WornSmartwatch
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneItems
 import dev.emi.trinkets.api.Trinket
 import dev.emi.trinkets.api.TrinketsApi
@@ -16,6 +18,14 @@ import net.minecraft.world.item.ItemStack
 class SmartphoneTrinket : Trinket
 
 /**
+ * The smartwatch has no use action of its own, so right-clicking puts it on.
+ * The entity is null when Accessories' compatibility layer makes the call.
+ */
+class SmartwatchTrinket : Trinket {
+    override fun canEquipFromUse(stack: ItemStack, entity: LivingEntity?): Boolean = true
+}
+
+/**
  * Trinkets compatibility layer for Cobblemon Smartphone.
  * This class is only loaded when Trinkets is present.
  */
@@ -28,12 +38,18 @@ object TrinketsCompat {
      * @param player The player to check
      * @return The smartphone ItemStack if found, null otherwise
      */
-    fun getEquippedSmartphone(player: Player): ItemStack? {
+    fun getEquippedSmartphone(player: Player): ItemStack? = findEquipped(player) { it.item is SmartphoneItem }
+
+    /** The smartwatch equipped in any Trinkets slot, or null. */
+    fun getEquippedSmartwatch(player: Player): WornSmartwatch? =
+        findEquipped(player) { it.item is SmartwatchItem }?.let(::WornSmartwatch)
+
+    private fun findEquipped(player: Player, matches: (ItemStack) -> Boolean): ItemStack? {
         return try {
             val component = TrinketsApi.getTrinketComponent(player as LivingEntity)
             if (component.isPresent) {
                 val trinketComponent = component.get()
-                val equipped = trinketComponent.getEquipped { stack -> stack.item is SmartphoneItem }
+                val equipped = trinketComponent.getEquipped { stack -> matches(stack) }
                 if (equipped.isNotEmpty()) {
                     // Returns Tuple/Pair - use .b for the ItemStack (second element)
                     return equipped[0].b
@@ -41,7 +57,7 @@ object TrinketsCompat {
             }
             null
         } catch (e: Exception) {
-            CobblemonSmartphone.LOGGER.debug("Error getting smartphone from Trinkets: ${e.message}")
+            CobblemonSmartphone.LOGGER.debug("Error reading Trinkets slots: ${e.message}")
             null
         }
     }
@@ -86,7 +102,8 @@ object TrinketsCompat {
         TrinketsApi.registerTrinket(CobblemonSmartphoneItems.GREEN_SMARTPHONE, smartphoneTrinket)
         TrinketsApi.registerTrinket(CobblemonSmartphoneItems.RED_SMARTPHONE, smartphoneTrinket)
         TrinketsApi.registerTrinket(CobblemonSmartphoneItems.BLACK_SMARTPHONE, smartphoneTrinket)
-        
+        TrinketsApi.registerTrinket(CobblemonSmartphoneItems.SMARTWATCH, SmartwatchTrinket())
+
         CobblemonSmartphone.LOGGER.info("Trinkets integration enabled - registered ${CobblemonSmartphoneItems.all().size} smartphones")
     }
 }

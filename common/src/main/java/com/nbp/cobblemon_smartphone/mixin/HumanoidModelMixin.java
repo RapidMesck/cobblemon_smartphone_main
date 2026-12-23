@@ -1,10 +1,13 @@
 package com.nbp.cobblemon_smartphone.mixin;
 
 import com.nbp.cobblemon_smartphone.client.render.RotomClientManager;
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchPose;
+import com.nbp.cobblemon_smartphone.client.smartwatch.SmartwatchWearers;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Final;
@@ -72,6 +75,21 @@ public abstract class HumanoidModelMixin {
             this.head.xRot = pitchRad * 0.75F - 0.20F;
             this.head.yRot = 0.12F + yawRad * 0.65F;
             this.hat.copyFrom(this.head);
+        }
+    }
+
+    /** Raises the arm with the smartwatch while its hologram is open, for the local player and for the others. */
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
+    private void cobblemonsmartphone$raiseSmartwatchArm(
+            LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci
+    ) {
+        if (!(entity instanceof Player player) || SmartwatchPose.isDrawingHand()) {
+            return;
+        }
+        float progress = SmartwatchWearers.armProgress(player);
+        if (progress > 0.0F) {
+            HumanoidArm arm = SmartwatchWearers.watchArm(player);
+            SmartwatchPose.raise(arm == HumanoidArm.LEFT ? this.leftArm : this.rightArm, arm, this.head, progress);
         }
     }
 }

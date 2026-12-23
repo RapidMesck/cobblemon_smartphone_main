@@ -7,6 +7,7 @@ import com.nbp.cobblemon_smartphone.client.ResourcePackActivationBehavior
 import com.nbp.cobblemon_smartphone.command.SmartphoneCommands
 import com.nbp.cobblemon_smartphone.command.SocialCommands
 import com.nbp.cobblemon_smartphone.compat.tomsstorage.TomsStorageRemoteSession
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
 import com.nbp.cobblemon_smartphone.network.packet.SyncActionOrderPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncedActionData
 import com.nbp.cobblemon_smartphone.network.packet.SyncDatapackActionsPacket
@@ -16,6 +17,7 @@ import com.nbp.cobblemon_smartphone.network.packet.SyncEnergyConfigPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncHiddenActionsPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncQuickActionsPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncMutedPlayersPacket
+import com.nbp.cobblemon_smartphone.network.packet.SyncSmartwatchConfigPacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncSocialMutePacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncThemePacket
 import com.nbp.cobblemon_smartphone.network.packet.SyncUnreadPacket
@@ -23,7 +25,9 @@ import com.nbp.cobblemon_smartphone.network.packet.SocialCapabilitiesPacket
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneGpsItems
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneItems
 import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneRecipeSerializers
+import com.nbp.cobblemon_smartphone.registry.CobblemonSmartphoneSounds
 import com.nbp.cobblemon_smartphone.server.RotomServerManager
+import com.nbp.cobblemon_smartphone.server.SmartwatchServerManager
 import com.nbp.cobblemon_smartphone.social.CallManager
 import com.nbp.cobblemon_smartphone.social.SocialData
 import com.nbp.cobblemon_smartphone.util.ActionOrderStorage
@@ -31,6 +35,7 @@ import com.nbp.cobblemon_smartphone.util.HiddenActionsStorage
 import com.nbp.cobblemon_smartphone.util.MutedPlayersStorage
 import com.nbp.cobblemon_smartphone.util.QuickActionBindingsStorage
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
+import com.nbp.cobblemon_smartphone.util.SmartwatchHelper
 import com.nbp.cobblemon_smartphone.util.SocialMuteStorage
 import com.nbp.cobblemon_smartphone.util.ThemeStorage
 import com.nbp.neoforge.compat.SmartphoneCompatManager
@@ -133,6 +138,8 @@ class CobblemonSmartphoneNeoForge : Implementation {
             SyncEnergyConfigPacket.fromServerConfig().sendToPlayer(player)
             com.nbp.cobblemon_smartphone.network.packet.SyncRotomConfigPacket.fromServerConfig().sendToPlayer(player)
             RotomServerManager.onPlayerJoin(player)
+            SyncSmartwatchConfigPacket.fromServerConfig().sendToPlayer(player)
+            SmartwatchServerManager.onPlayerJoin(player)
         }
 
         // End any call a player was in when they disconnect, restoring the other side's voice group.
@@ -141,6 +148,7 @@ class CobblemonSmartphoneNeoForge : Implementation {
             player.server?.let { CallManager.onLogout(it, player) }
             TomsStorageRemoteSession.onLogout(player)
             RotomServerManager.onPlayerDisconnect(player)
+            SmartwatchServerManager.onPlayerDisconnect(player)
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearPlayerCooldowns(player.uuid)
             com.nbp.cobblemon_smartphone.social.SmartphoneInteractionManager.onLogout(player)
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.onPlayerDisconnect(player.uuid)
@@ -156,6 +164,7 @@ class CobblemonSmartphoneNeoForge : Implementation {
             com.nbp.cobblemon_smartphone.network.handler.RequestGpsSearchHandler.clearAll()
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.clearAll()
             RotomServerManager.clearAll()
+            SmartwatchServerManager.clearAll()
             com.nbp.cobblemon_smartphone.server.RotomAutoScannerManager.clearAll()
             com.nbp.cobblemon_smartphone.social.SocialPhotoManager.clearAll()
             com.nbp.cobblemon_smartphone.social.SkinUrlResolver.clearAll()
@@ -197,6 +206,7 @@ class CobblemonSmartphoneNeoForge : Implementation {
             CallManager.tick(event.server)
             ElectricPokemonCharger.tick(event.server)
             RotomServerManager.tick(event.server)
+            SmartwatchServerManager.tick(event.server)
             com.nbp.cobblemon_smartphone.tmcloud.TmMachineRemoteSession.tick(event.server)
             com.nbp.cobblemon_smartphone.network.handler.RequestStructureSearchHandler.tick(event.server)
         }
@@ -207,6 +217,8 @@ class CobblemonSmartphoneNeoForge : Implementation {
             // Initialize optional mod compatibility (Curios)
             SmartphoneCompatManager.init()
             SmartphoneHelper.getSmartphoneImpl = { player -> SmartphoneCompatManager.getSmartphone(player) }
+            SmartwatchHelper.getWornSmartwatchImpl = { player -> SmartphoneCompatManager.getWornSmartwatch(player) }
+            SmartwatchHelper.hasWristSlotImpl = SmartphoneCompatManager::hasWristSlot
         }
     }
 
@@ -239,6 +251,14 @@ class CobblemonSmartphoneNeoForge : Implementation {
                 CobblemonSmartphoneRecipeSerializers.register { resourceLocation, serializer ->
                     helper.register(resourceLocation, serializer)
                 }
+            }
+        }
+    }
+
+    override fun registerSounds() {
+        MOD_BUS.addListener<RegisterEvent> { event ->
+            event.register(Registries.SOUND_EVENT) { helper ->
+                CobblemonSmartphoneSounds.register { resourceLocation, sound -> helper.register(resourceLocation, sound) }
             }
         }
     }
@@ -297,7 +317,7 @@ class CobblemonSmartphoneNeoForge : Implementation {
         event.registerItem(
             Capabilities.EnergyStorage.ITEM,
             { stack, _ -> SmartphoneNeoForgeEnergyStorage(stack) },
-            *CobblemonSmartphoneItems.all().toTypedArray()
+            *CobblemonSmartphoneItems.all().filter { it !is SmartwatchItem }.toTypedArray()
         )
     }
 }

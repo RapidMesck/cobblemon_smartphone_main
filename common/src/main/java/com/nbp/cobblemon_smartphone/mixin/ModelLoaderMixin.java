@@ -1,6 +1,7 @@
 package com.nbp.cobblemon_smartphone.mixin;
 
 import com.nbp.cobblemon_smartphone.item.SmartphoneColor;
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem;
 import com.nbp.cobblemon_smartphone.skin.SmartphoneSkinRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
@@ -60,6 +61,12 @@ public abstract class ModelLoaderMixin {
         UnbakedModel unbakedRotomModel = this.getModel(rotomLocation);
         ModelResourceLocation rotomModelId = new ModelResourceLocation(rotomLocation, "inventory");
         this.registerModel(rotomModelId, unbakedRotomModel);
+
+        // Modelo 3D do smartwatch
+        this.registerModel(
+                new ModelResourceLocation(SmartwatchItem.HAND_MODEL, "inventory"),
+                this.getModel(SmartwatchItem.HAND_MODEL)
+        );
 
         // Modelos customizados de skins/capinhas (Resource Packs + pasta smartphone_skins)
         Minecraft mc = Minecraft.getInstance();

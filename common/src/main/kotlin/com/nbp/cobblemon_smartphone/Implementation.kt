@@ -9,6 +9,8 @@ interface Implementation {
 
     fun registerRecipeSerializers()
 
+    fun registerSounds()
+
     fun registerCommands()
 
     fun registerReloadListeners()

@@ -5,6 +5,7 @@ import com.nbp.cobblemon_smartphone.item.BatteryUpgradeItem
 import com.nbp.cobblemon_smartphone.item.SdCardItem
 import com.nbp.cobblemon_smartphone.item.SmartphoneColor
 import com.nbp.cobblemon_smartphone.item.SmartphoneItem
+import com.nbp.cobblemon_smartphone.item.SmartwatchItem
 import com.nbp.cobblemon_smartphone.upgrade.SmartphoneUpgradeRegistry
 import com.nbp.cobblemon_smartphone.upgrade.createSdCardStack
 import com.nbp.cobblemon_smartphone.util.SmartphoneHelper
@@ -40,6 +41,8 @@ object CobblemonSmartphoneItems : RegistryProvider<Registry<Item>, ResourceKey<R
     val GREEN_SMARTPHONE = smartphoneItem(SmartphoneColor.GREEN)
     val RED_SMARTPHONE = smartphoneItem(SmartphoneColor.RED)
     val BLACK_SMARTPHONE = smartphoneItem(SmartphoneColor.BLACK)
+
+    val SMARTWATCH = add("smartwatch", SmartwatchItem())
 
     val ROTOM_RIBBON = add("rotom_ribbon", com.nbp.cobblemon_smartphone.item.RotomAccessoryItem("bow"))
     val ROTOM_BOWTIE = add("rotom_bowtie", com.nbp.cobblemon_smartphone.item.RotomAccessoryItem("tie"))
@@ -95,6 +98,10 @@ object CobblemonSmartphoneItems : RegistryProvider<Registry<Item>, ResourceKey<R
         entries.accept(GREEN_SMARTPHONE)
         entries.accept(RED_SMARTPHONE)
         entries.accept(BLACK_SMARTPHONE)
+
+        for (color in SmartphoneColor.entries) {
+            entries.accept(SmartwatchItem.createColored(color))
+        }
 
         for (color in DyeColor.entries) {
             entries.accept(SmartphoneHelper.createColoredRibbon(color))

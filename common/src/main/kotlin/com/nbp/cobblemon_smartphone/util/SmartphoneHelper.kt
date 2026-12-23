@@ -38,6 +38,7 @@ object SmartphoneHelper {
         contextSmartphone = null
         contextColor = null
         syncedRotomEnabled = null
+        SmartwatchHelper.syncedEnabled = null
     }
 
     const val ROTOM_PHONE_TAG = "is_rotom"
