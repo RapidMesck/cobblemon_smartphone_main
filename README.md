@@ -1,281 +1,180 @@
+<div align="center">
+
+![Cobblemon Smartphone](https://i.imgur.com/pdye4Dm.png)
+
 # Cobblemon Smartphone
 
-A Cobblemon addon that adds smartphone items with an extensible action system. Built with **Architectury** for Fabric and NeoForge (Minecraft 1.21.1).
+A Cobblemon addon that puts a customizable smartphone in your hands: heal your team, open your PC, chat with other trainers, track biomes and bring a Rotom to life inside your phone.
 
-## Project Structure
+[![Modrinth downloads](https://img.shields.io/modrinth/dt/cobblemon-smartphone?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/cobblemon-smartphone)
+[![CurseForge downloads](https://img.shields.io/curseforge/dt/1202617?logo=curseforge&label=CurseForge)](https://www.curseforge.com/minecraft/mc-mods/cobblemon-smartphone)
+[![Version](https://img.shields.io/modrinth/v/cobblemon-smartphone?label=version)](https://modrinth.com/mod/cobblemon-smartphone/versions)
+[![Minecraft](https://img.shields.io/modrinth/game-versions/cobblemon-smartphone?label=minecraft)](https://modrinth.com/mod/cobblemon-smartphone/versions)
+[![License](https://img.shields.io/github/license/RapidMesck/cobblemon_smartphone_main)](LICENSE)
 
-```
-├── common/           # Shared code (Kotlin + Java mixins)
-│   └── src/main/kotlin/com/nbp/cobblemon_smartphone/
-│       ├── actions/          # Built-in action implementations
-│       ├── api/              # Public API (SmartphoneAction, DatapackAction, registry)
-│       ├── client/           # Client-side code (GUI, keybinds, scanner)
-│       ├── config/           # JSON config loader
-│       ├── item/             # SmartphoneItem, SmartwatchItem, SmartphoneColor enum (16 variants)
-│       ├── network/          # Packets + handlers (packet/ and handler/ subpackages)
-│       ├── registry/         # Item registration via RegistryProvider
-│       ├── upgrade/          # Upgrade system (registry, helpers, SimulatedItemUse)
-│       └── util/             # Utilities (SmartphoneHelper, Utils)
-├── fabric/           # Fabric loader implementation
-│   └── src/main/kotlin/com/nbp/cobblemon_smartphone/
-│       ├── compat/           # Trinkets + Accessories integration
-│       ├── client/           # Fabric client init + keybind handler
-│       ├── CobblemonSmartphoneFabric.kt          # ModInitializer + Implementation
-│       └── DatapackActionReloadListenerWrapper.kt
-├── neoforge/         # NeoForge loader implementation
-│   └── src/main/kotlin/com/nbp/neoforge/
-│       ├── compat/           # Curios + Accessories integration
-│       ├── CobblemonSmartphoneNeoForge.kt        # @Mod class + Implementation
-│       └── ...
-├── wiki/             # User-facing API docs (GitBook synced)
-└── build.gradle      # Root build (Architectury Loom)
-```
+**Download: [Modrinth](https://modrinth.com/mod/cobblemon-smartphone) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/cobblemon-smartphone)**
 
-### Architecture Decision: Common + Platform Modules
+[Wiki](https://rapidmesck.gitbook.io/cobblemon-smartphone) ·
+[Studio](https://cobblemon-smartphone-studio.vercel.app/) ·
+[Discord](https://discord.gg/DM5gYtnqnQ) ·
+[Report a bug](https://github.com/RapidMesck/cobblemon_smartphone_main/issues) ·
+[Video](https://www.youtube.com/watch?v=GbYv3EjIaek)
 
-All logic lives in `common/`. Platform modules (`fabric/`, `neoforge/`) contain only loader-specific code:
+</div>
 
-| Concern | Location |
+## Features
+
+**Everyday apps**
+- Heal your party, open your PC, Pokédex and Ender Chest from anywhere
+- PokéInfo: stats, abilities, evolutions, spawns, breeding and moves of every Pokémon
+- GPS for biomes and a compass for structures, both with a 3D arrow
+- Calendar, Notes, Calculator and a portable Crafting Table
+- TM Cloud and portable TM Machine *(next update)*
+
+**Rotom Phone**
+- Fuse your own Rotom into the phone and defuse it whenever you want, with all its data preserved
+- Automatic Pokédex scanner, radar for wild Pokémon and shiny alerts
+- Rotom Drone: a freecam with range limits set by the server
+
+**Social**
+- Feed with photos, polls, comments, custom emotes and private messages
+- Trainer profiles, remote battles and remote trades
+- Voice calls through Simple Voice Chat
+
+**Smartwatch** *(next update)*
+- Hold a key and your watch projects a hologram wheel with your favorite apps
+- Xbox and PlayStation controller support through Controlify
+
+**Make it yours**
+- 16 colors, 3D skins, themes, and HD or Pixel interface
+- Reorder and hide apps, or bind them to hotkeys
+- Optional battery system, recharged by the Electric-type Pokémon in your party
+
+## Requirements
+
+| | Fabric | NeoForge |
+|---|---|---|
+| Minecraft | 1.21.1 | 1.21.1 |
+| Loader | Fabric Loader 0.16.5+ | NeoForge 21.1+ |
+| Java | 21 | 21 |
+| [Cobblemon](https://modrinth.com/mod/cobblemon) | 1.6+ (1.8+ from the next update) | 1.6+ (1.8+ from the next update) |
+| Libraries | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.5+ |
+
+## Installation
+
+1. Install Fabric or NeoForge for Minecraft 1.21.1.
+2. Download the file for your loader from [Modrinth](https://modrinth.com/mod/cobblemon-smartphone/versions) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/cobblemon-smartphone/files).
+3. Put it in the `mods` folder together with the requirements above.
+
+For multiplayer, install the mod on **both the server and every client**.
+
+## Getting Started
+
+Craft a smartphone with two apricorns of the color you want. Other colors mix two different apricorns, and a dye recolors a finished phone.
+
+| | | |
+|:---:|:---:|:---:|
+| Apricorn | Diamond | Quartz |
+| Apricorn | Redstone | Amethyst Shard |
+| Iron Ingot | Diamond | Quartz |
+
+### Controls
+
+| Key | Action |
 |---|---|
-| Actions, upgrades, recipes, network packets | `common/` |
-| Item registration | `common/registry/` via `RegistryProvider` |
-| Platform event wiring | `fabric/` / `neoforge/` |
-| Mod compat (Trinkets, Curios, Accessories) | `fabric/compat/` / `neoforge/compat/` |
-| Mixins | `common/src/main/java/.../mixin/` |
+| **K** | Open the smartphone |
+| **C** | Pokédex scanner |
+| **Y** | Dismiss the Rotom dialogue |
+| **Z** (hold) | Smartwatch wheel *(next update)* |
+| Unbound | Quick Actions, Rotom Drone, answer and decline calls |
 
-### Build System
+Change them in *Options > Controls > Cobblemon Smartphone*.
 
-- **Gradle 8.11** with Architectury Loom 1.11
-- **Kotlin 2.0** for common + platform code
-- **Java 21** for mixins
-- Targets: `fabric` (Fabric Loader 0.16+) and `neoforge` (NeoForge 21.1+)
+### App Upgrades
 
-## Core Design Patterns
+Some apps need an SD Card. Craft it with a Cobblemon **Upgrade** plus the item below, then install it in the phone's **App Store**.
 
-### 1. Registry Pattern
-
-All registries follow the same singleton + register pattern:
-
-```
-SmartphoneActionRegistry    → actions shown in the smartphone GUI
-SmartphoneUpgradeRegistry   → known upgrade types (NBT keys → metadata)
-CobblemonSmartphoneItems    → items (extends RegistryProvider)
-```
-
-Example flow for the upgrade registry:
-
-```kotlin
-// Registration (in CobblemonSmartphone.init)
-SmartphoneUpgradeRegistry.register(
-    SmartphoneUpgrade(id = "upgrade_pokenav", nbtKey = "upgrade_pokenav", ...)
-)
-
-// Consumption (in action isEnabled)
-smartphone.hasUpgrade("upgrade_pokenav")
-
-// Query all installed
-SmartphoneUpgradeRegistry.getInstalledUpgrades(stack)
-```
-
-### 2. Cross-Platform Helper Pattern
-
-Common code can't reference platform-specific compat managers (Trinkets vs Curios). Solution:
-
-```
-common/util/SmartphoneHelper.kt  →  getSmartphoneImpl: ((Player) -> ItemStack?)?
-                                       ↓ sets
-fabric/CobblemonSmartphoneFabric.kt   SmartphoneHelper.getSmartphoneImpl = { SmartphoneCompatManager.getSmartphone(it) }
-neoforge/CobblemonSmartphoneNeoForge.kt   SmartphoneHelper.getSmartphoneImpl = { SmartphoneCompatManager.getSmartphone(it) }
-```
-
-All actions and handlers call `SmartphoneHelper.getSmartphone(player)` regardless of platform.
-
-### 3. `Implementation` Interface
-
-The `Implementation` interface defines platform-specific setup steps that `CobblemonSmartphone.init()` delegates to:
-
-```kotlin
-interface Implementation {
-    val networkManager: NetworkManager
-    fun registerItems()
-    fun registerCommands()
-    fun registerReloadListeners()
-}
-```
-
-Fabric and NeoForge provide their own implementations, wiring events appropriately (e.g., Fabric uses `ResourceManagerHelper`, NeoForge uses `AddReloadListenerEvent`).
-
-### 4. `SmartphoneAction` + Registry
-
-The core extensibility point. Actions implement a simple interface:
-
-```kotlin
-interface SmartphoneAction {
-    val id: String
-    val texture: ResourceLocation
-    val hoverTexture: ResourceLocation
-    fun onClick()                         // Client-side
-    fun isEnabled(): Boolean = true       // Client-side visibility check
-}
-```
-
-`SmartphoneActionRegistry.getEnabledActions()` filters by `isEnabled()` before rendering in the GUI. This is how upgrade-locked and mod-conditional actions are hidden.
-
-### 5. Network Packets
-
-Packets extend `CobblemonSmartphoneNetworkPacket<T>` which wraps Cobblemon's `NetworkPacket<T>`:
-
-```
-Packet (common/network/packet/)    → sendToServer() / sendToPlayer()
-Handler (common/network/handler/)  → ServerNetworkPacketHandler<T>
-Registration (CobblemonSmartphoneNetwork.kt) → c2s and s2c PacketRegisterInfo lists
-```
-
-Datapack actions use a generic `ExecuteDatapackActionPacket` that carries an action ID string. Built-in actions have dedicated packet classes.
-
-## Upgrade System Architecture
-
-### NBT Storage
-
-Upgrades are stored as boolean flags in `DataComponents.CUSTOM_DATA`:
-
-```
-minecraft:custom_data
-  └── cobblemon_smartphone:upgrades
-        ├── upgrade_pokenav: 1b
-        └── upgrade_waystone: 1b
-```
-
-### Extension Functions (`SmartphoneUpgradeHelper.kt`)
-
-```kotlin
-fun ItemStack.hasUpgrade(nbtKey: String): Boolean   // Read check
-fun ItemStack.addUpgrade(nbtKey: String)             // Write (smithing)
-fun ItemStack.isSmartphone(): Boolean                // Type check
-```
-
-### Smithing Recipe Integration
-
-Recipes use **vanilla `minecraft:smithing_transform`** with the `cobblemon_smartphone:smartphones` tag as the base. A **Mixin on `SmithingTransformRecipe.assemble()`** (`MixinSmithingTransformRecipe.java`) intercepts crafting:
-
-1. Checks if `input.base()` is a `SmartphoneItem`
-2. Identifies the upgrade from the addition item's registry key
-3. Copies the base (preserving smartphone color) + adds upgrade NBT
-4. Returns the colored result instead of the fixed recipe result
-
-This means **one recipe JSON handles all 16 smartphone colors**.
-
-### `SimulatedItemUse`
-
-For addon actions that need to "use" items from optional mods without class references:
-
-```kotlin
-SimulatedItemUse.simulate(player, itemPredicate, useAction)
-```
-
-Temporarily places a synthetic `ItemStack` in the player's main hand, executes the use action, and restores the original hand in a `finally` block.
-
-### Recipe Conditions
-
-Recipes use dual-condition format for cross-platform conditional loading:
-
-```json
-{
-  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["cobblenav"] }],
-  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "cobblenav" }]
-}
-```
-
-Each loader strips its own field before the codec runs; the other field is ignored as an unknown JSON key.
-
-## Mixins
-
-| Mixin | Target | Purpose |
+| App | Item | Required mod |
 |---|---|---|
-| `MixinSmithingTransformRecipe` | `SmithingTransformRecipe.assemble()` | Base-to-result copy for smartphone upgrades |
-| `EntityMixin` | `Entity` | Persist player preferences across death |
-| `ItemRendererMixin` | `ItemRenderer` | Custom smartphone model rendering |
-| `ModelLoaderMixin` | `ModelLoader` | Register smartphone hand models |
-| `MixinItemInHandRenderer` | `ItemInHandRenderer` | Smartphone in-hand rendering |
-| `MixinPlayerExtensionsKt` | Cobblemon player extensions | Extend player capabilities |
-| `MixinPokedexUsageContext` | Cobblemon pokedex context | Scanner integration |
+| GPS | Compass | |
+| Structure Compass | Recovery Compass | |
+| Crafting Table | Crafting Table | |
+| TM Cloud *(next update)* | Disc Shelf | |
+| TM Machine *(next update)* | TM Machine | |
+| PokéNav / FishingNav | PokéNav / FishingNav | CobbleNav |
+| Waystone | Warp Stone | Waystones |
+| Tom's Storage | Advanced Wireless Terminal | Tom's Simple Storage |
+| Refined Storage | Wireless Grid | Refined Storage |
+| AE2 Terminal / Crafting | Wireless Terminal / Wireless Crafting Terminal | Applied Energistics 2 |
 
-All mixins are declared in `common/src/main/resources/cobblemonsmartphone.mixins.json`.
+## Optional Mods
 
-## Config System
+| Mod | What it adds |
+|---|---|
+| [Trinkets](https://modrinth.com/mod/trinkets) (Fabric), [Curios](https://modrinth.com/mod/curios) (NeoForge) or [Accessories](https://modrinth.com/mod/accessories) | Equipment slot for the smartphone |
+| [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) | Voice calls |
+| [Controlify](https://modrinth.com/mod/controlify) | Controller support for the smartwatch *(next update, client only)* |
+| [Waystones](https://modrinth.com/mod/waystones) | Warp Stone app |
+| CobbleNav | PokéNav and FishingNav apps |
+| [CobbleDollars](https://modrinth.com/mod/cobbledollars) | Shop app |
+| [Radical Cobblemon Trainers](https://modrinth.com/mod/rctmod) | Trainer Card app |
+| [Tom's Simple Storage](https://modrinth.com/mod/toms-storage), [Refined Storage](https://modrinth.com/mod/refined-storage), [Applied Energistics 2](https://modrinth.com/mod/ae2) (NeoForge) | Remote access to your storage network |
+| [JEI](https://modrinth.com/mod/jei) | Separate entries for SD Cards, batteries and Rotom accessories |
+| [Patchouli](https://modrinth.com/mod/patchouli) | Guidebooks opened by custom apps |
 
-`SmartphoneConfig.kt` loads/saves JSON from `config/cobblemon_smartphone.json`. Structure:
+## For Server Owners
 
-```kotlin
-SmartphoneConfig
-├── ignoreUpgrades: String[] // Action IDs that ignore required smartphone upgrades
-├── cooldowns: Cooldowns     // Per-action cooldowns in seconds
-│   ├── healButton: Int
-│   ├── pcButton: Int
-│   ├── cloudButton: Int
-│   ├── waystoneButton: Int
-│   └── pokedexButton: Int
-└── features: Features       // Enable/disable toggle per feature
-    ├── enableHeal: Boolean
-    ├── enablePC: Boolean
-    ├── enableCloud: Boolean
-    ├── enablePokenav: Boolean
-    ├── enableCobbleDollars: Boolean
-    ├── enableWaystone: Boolean
-    ├── enablePokedex: Boolean
-    ├── enableScanner: Boolean
-    └── enableSmartwatch: Boolean // Synced to the clients: the server's value applies to everyone
+Settings are in `config/cobblemon_smartphone.json`, created the first time the game or server starts. You can turn each app on or off, change cooldowns, enable the battery system, limit the Rotom Drone and unlock apps without upgrades. See the [configuration guide](wiki/README.md#mod-configuration).
+
+Operator commands:
+
+| Command | Use |
+|---|---|
+| `/social ban`, `/social unban` | Block or allow a player's posts and messages |
+| `/social delete` | Remove a post |
+| `/social reports`, `/social clearreports` | See or clear the reports |
+| `/social resetname` | Reset a player's display name |
+| `/social cleanphotos` | Clean up stored photos |
+| `/smartphone calendar add`, `/smartphone calendar remove` | Manage server events |
+
+## Create Your Own Content
+
+[**Cobblemon Smartphone Studio**](https://cobblemon-smartphone-studio.vercel.app/) lets you design themes, screens, apps, 3D skins and recipes in the browser and export ready-to-use packs.
+
+| I want to... | Guide |
+|---|---|
+| Add apps and screens with JSON | [Datapack API](wiki/datapack-api.md) |
+| Add apps from my own mod | [Mod API](wiki/mod-api.md) |
+| Change colors, wallpapers and icons | [Themes](wiki/themes.md) |
+| Add 3D phone models | [3D Skins](wiki/skins.md) |
+| Add emotes to the Social app | [Custom Emotes](wiki/custom-emotes.md) |
+| Set up the smartwatch | [Smartwatch](wiki/smartwatch.md) |
+
+## Building from Source
+
+Requires Java 21.
+
+```bash
+git clone https://github.com/RapidMesck/cobblemon_smartphone_main.git
+cd cobblemon_smartphone_main
+./gradlew build
 ```
 
-## Datapack Action System
+The files are created in `fabric/build/libs` and `neoforge/build/libs`.
 
-Datapacks can add actions via JSON files in `data/<namespace>/smartphone_actions/`. Actions may execute commands and built-in functions such as `open_pc`, `heal_party`, `open_pokedex`, and `open_ender_chest`. See `wiki/datapack-api.md` for the full API reference.
+## Contributing
 
-**Loading flow:**
+Bug reports and ideas are welcome in the [issues](https://github.com/RapidMesck/cobblemon_smartphone_main/issues) or on [Discord](https://discord.gg/DM5gYtnqnQ). When reporting a bug, include the mod, Cobblemon and loader versions, plus the log or crash report.
 
-1. `DatapackActionLoader` (common) implements `PreparableReloadListener`
-2. Fabric: wrapped by `DatapackActionReloadListenerWrapper` for `IdentifiableResourceReloadListener`
-3. NeoForge: registered directly via `AddReloadListenerEvent`
-4. On reload: scans all namespaces → filters by `require_mod` → builds `DatapackAction` instances
-5. Actions synced to clients via `SyncDatapackActionsPacket` on player join
+To work on the code, read [CONTRIBUTING.md](CONTRIBUTING.md) for the project structure and architecture.
 
-## Adding a New Built-in Action
+## Credits
 
-1. Create action class in `common/.../actions/` implementing `SmartphoneAction`
-2. Create packet in `common/.../network/packet/` extending `CobblemonSmartphoneNetworkPacket`
-3. Create handler in `common/.../network/handler/` implementing `ServerNetworkPacketHandler`
-4. Register packet + handler in `CobblemonSmartphoneNetwork.kt`
-5. Register action in `CobblemonSmartphone.registerDefaultActions()`
-6. Add config flags in `SmartphoneConfig.kt` if feature should be toggleable
-7. Add localization in `en_us.json`
+- [ThievishJoke](https://github.com/ThievishJoke): first contributor and core features
+- [softiedevv](https://www.youtube.com/@dasoftieguy): item art
+- [p1nero](https://github.com/P1neapplell0): contributions and localization
+- [hudsonm62](https://github.com/hudsonm62): contributions
 
-## Adding a New Upgrade Type
+## License
 
-1. Register `SmartphoneUpgrade` in `CobblemonSmartphone.registerDefaultUpgrades()`
-2. Create smithing recipe JSON in `common/src/main/resources/data/cobblemon_smartphone/recipe/`
-3. Add recipe conditions for optional mods
-4. In the action's handler, check upgrade NBT + add `SimulatedItemUse` fallback
-5. Add localization messages
-
-If the upgrade's addition item comes from another mod, no code changes are needed in `MixinSmithingTransformRecipe` — the mixin identifies upgrades by the addition item's registry key.
-
-## Key Dependencies
-
-| Dependency | Version | Notes |
-|---|---|---|
-| Cobblemon | 1.6+ | Required. Provides sounds, network API, Pokedex integration |
-| Architectury | 13+ | Multi-loader abstraction |
-| Fabric API | 0.100+ | Fabric loader (Fabric target only) |
-| Kotlin for Forge | 4.11+ | Kotlin runtime on NeoForge |
-| Trinkets | 3.10+ | Optional (Fabric) — smartphone and smartwatch accessory slots |
-| Curios | 9.0+ | Optional (NeoForge) — smartphone and smartwatch accessory slots |
-| Accessories | 1.1.0-beta+ | Optional (Fabric & NeoForge) — smartphone and smartwatch accessory slots |
-| Controlify | 2.0+ | Optional (Fabric & NeoForge) — smartwatch wheel with a controller |
-
-## Documentation
-
-- [Datapack API](wiki/datapack-api.md) — Add actions via JSON
-- [Mod API](wiki/mod-api.md) — Add actions programmatically
-- [Smartwatch](wiki/smartwatch.md) — Wrist app wheel: crafting, controls, favorites and how to disable it
-- [Theme System & Creator Studio](wiki/themes.md) — Resource pack theme specification & standalone HTML Theme Creator Studio (`theme_creator.html`)
-- [Overview & Upgrade Recipes](wiki/README.md) — Index and smithing recipe format
+Released under the [MIT License](LICENSE).
