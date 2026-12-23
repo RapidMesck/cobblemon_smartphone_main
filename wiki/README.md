@@ -25,7 +25,7 @@ Welcome to the Cobblemon Smartphone developer documentation. This mod provides a
 ## Supported Versions
 
 - Minecraft **1.21.1**
-- Cobblemon **1.6+**
+- Cobblemon **1.8+**
 - Loaders: **Fabric** (0.16+), **NeoForge** (21.1+)
 
 ## API Overview
@@ -137,6 +137,9 @@ The file is created automatically on first load and rewritten with any missing d
     "enableWaystone": true,
     "enablePokedex": true,
     "enableScanner": true,
+    "enableXaeroWorldMap": true,
+    "enableTmCloud": true,
+    "enableTmMachine": true,
     "enableSmartwatch": true
   }
 }

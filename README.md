@@ -29,7 +29,7 @@ A Cobblemon addon that puts a customizable smartphone in your hands: heal your t
 - PokéInfo: stats, abilities, evolutions, spawns, breeding and moves of every Pokémon
 - GPS for biomes and a compass for structures, both with a 3D arrow
 - Calendar, Notes, Calculator and a portable Crafting Table
-- TM Cloud and portable TM Machine *(next update)*
+- TM Cloud and portable TM Machine
 
 **Rotom Phone**
 - Fuse your own Rotom into the phone and defuse it whenever you want, with all its data preserved
@@ -40,9 +40,9 @@ A Cobblemon addon that puts a customizable smartphone in your hands: heal your t
 - Feed with photos, polls, comments, custom emotes and private messages
 - Trainer profiles, remote battles and remote trades
 - Voice calls through Simple Voice Chat
-- Notifications on the HUD: read messages, and answer battles, trades and calls with a key *(next update)*
+- Notifications on the HUD: read messages, and answer battles, trades and calls with a key
 
-**Smartwatch** *(next update)*
+**Smartwatch**
 - Hold a key and your watch projects a hologram wheel with your favorite apps
 - Xbox and PlayStation controller support through Controlify
 
@@ -58,7 +58,7 @@ A Cobblemon addon that puts a customizable smartphone in your hands: heal your t
 | Minecraft | 1.21.1 | 1.21.1 |
 | Loader | Fabric Loader 0.16.5+ | NeoForge 21.1+ |
 | Java | 21 | 21 |
-| [Cobblemon](https://modrinth.com/mod/cobblemon) | 1.6+ (1.8+ from the next update) | 1.6+ (1.8+ from the next update) |
+| [Cobblemon](https://modrinth.com/mod/cobblemon) | 1.8+ | 1.8+ |
 | Libraries | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.5+ |
 
 ## Installation
@@ -86,9 +86,9 @@ Craft a smartphone with two apricorns of the color you want. Other colors mix tw
 | **K** | Open the smartphone |
 | **C** | Pokédex scanner |
 | **Y** | Dismiss the Rotom dialogue |
-| **Z** (hold) | Smartwatch wheel *(next update)* |
-| **Enter** | Accept or open the notification on the screen *(next update)* |
-| **Backspace** | Decline or dismiss it, hold to hang up a call *(next update)* |
+| **Z** (hold) | Smartwatch wheel |
+| **Enter** | Accept or open the notification on the screen |
+| **Backspace** | Decline or dismiss it, hold to hang up a call |
 | Unbound | Quick Actions, Rotom Drone |
 
 Change them in *Options > Controls > Cobblemon Smartphone*.
@@ -102,8 +102,8 @@ Some apps need an SD Card. Craft it with a Cobblemon **Upgrade** plus the item b
 | GPS | Compass | |
 | Structure Compass | Recovery Compass | |
 | Crafting Table | Crafting Table | |
-| TM Cloud *(next update)* | Disc Shelf | |
-| TM Machine *(next update)* | TM Machine | |
+| TM Cloud | Disc Shelf | |
+| TM Machine | TM Machine | |
 | PokéNav / FishingNav | PokéNav / FishingNav | CobbleNav |
 | Waystone | Warp Stone | Waystones |
 | Tom's Storage | Advanced Wireless Terminal | Tom's Simple Storage |
@@ -116,9 +116,9 @@ Some apps need an SD Card. Craft it with a Cobblemon **Upgrade** plus the item b
 |---|---|
 | [Trinkets](https://modrinth.com/mod/trinkets) (Fabric), [Curios](https://modrinth.com/mod/curios) (NeoForge) or [Accessories](https://modrinth.com/mod/accessories) | Equipment slot for the smartphone |
 | [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) | Voice calls |
-| [Controlify](https://modrinth.com/mod/controlify) | Controller support for the smartwatch *(next update, client only)* |
+| [Controlify](https://modrinth.com/mod/controlify) | Controller support for the smartwatch *(client only)* |
 | [Waystones](https://modrinth.com/mod/waystones) | Warp Stone app |
-| [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) | World Map app *(next update, client only)* |
+| [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) | World Map app *(client only)* |
 | CobbleNav | PokéNav and FishingNav apps |
 | [CobbleDollars](https://modrinth.com/mod/cobbledollars) | Shop app |
 | [Radical Cobblemon Trainers](https://modrinth.com/mod/rctmod) | Trainer Card app |
