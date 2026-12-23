@@ -115,6 +115,7 @@ Some apps need an SD Card. Craft it with a Cobblemon **Upgrade** plus the item b
 | [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) | Voice calls |
 | [Controlify](https://modrinth.com/mod/controlify) | Controller support for the smartwatch *(next update, client only)* |
 | [Waystones](https://modrinth.com/mod/waystones) | Warp Stone app |
+| [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) | World Map app *(next update, client only)* |
 | CobbleNav | PokéNav and FishingNav apps |
 | [CobbleDollars](https://modrinth.com/mod/cobbledollars) | Shop app |
 | [Radical Cobblemon Trainers](https://modrinth.com/mod/rctmod) | Trainer Card app |

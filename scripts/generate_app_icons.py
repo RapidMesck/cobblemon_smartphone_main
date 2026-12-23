@@ -756,6 +756,31 @@ def draw_tm_machine(c: Canvas) -> None:
     c.draw_bitmap(8, 8, art, {"W": c.w, "M": c.m, "D": c.d, "K": c.k})
 
 
+def draw_world_map(c: Canvas) -> None:
+    # Globe with the Americas on the left and part of Europe and Africa on the right
+    art = [
+        ".....WWWWWWWW.....",
+        "...WWWWWWWKKKWW...",
+        "..WWWWWWWWKKKKWW..",
+        ".WKWWWWWWKKKKWWWW.",
+        ".WKKWWWWWKKKWWWWW.",
+        "WKKKWWWWKKKKKWWWWW",
+        "WKKKWWWKKKKKKKWWKW",
+        "WKKKKWWKKKKKWWWWWW",
+        "WKKKKKWWKKKKWWWWWW",
+        "WKKKKKKWWWKKWWWWWW",
+        "WKKKKKKWWWWWKWWWWW",
+        "WKKKKKKWWWWWKKWWWW",
+        "WKKKKKKWWWWWKKWWWW",
+        "WWKKKKKKWWWKKKWWKW",
+        ".WKKKKKKWWWKKKKKW.",
+        ".MMKKKKKWWKKKKKMM.",
+        "..MMMKKKWKKKKMMM..",
+        ".....MMMMMMMM.....",
+    ]
+    c.draw_bitmap(9, 9, art, {"W": c.w, "M": c.m, "K": c.k})
+
+
 APPS: list[tuple[str, Callable[[Canvas], None]]] = [
     ("app_store", draw_app_store),
     ("calculator", draw_calculator),
@@ -781,6 +806,7 @@ APPS: list[tuple[str, Callable[[Canvas], None]]] = [
     ("refinedstorage", draw_refinedstorage),
     ("toms_storage", draw_toms_storage),
     ("wireless", draw_wireless),
+    ("world_map", draw_world_map),
     ("tm_cloud", draw_tm_cloud),
     ("tm_machine", draw_tm_machine),
 ]

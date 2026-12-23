@@ -18,6 +18,7 @@ import com.nbp.cobblemon_smartphone.actions.OpenRctTrainerCardAction
 import com.nbp.cobblemon_smartphone.actions.OpenRefinedStorageAction
 import com.nbp.cobblemon_smartphone.actions.OpenTomsStorageAction
 import com.nbp.cobblemon_smartphone.actions.OpenWaystonesAction
+import com.nbp.cobblemon_smartphone.actions.OpenXaeroWorldMapAction
 import com.nbp.cobblemon_smartphone.actions.PokeInfoAction
 import com.nbp.cobblemon_smartphone.actions.PokedexAction
 import com.nbp.cobblemon_smartphone.actions.RotomAppAction
@@ -63,6 +64,7 @@ object CobblemonSmartphone {
         SmartphoneActionRegistry.register(OpenCobblenavFishingnavAction)
         SmartphoneActionRegistry.register(OpenCobbledollarsAction)
         SmartphoneActionRegistry.register(OpenWaystonesAction)
+        SmartphoneActionRegistry.register(OpenXaeroWorldMapAction)
         SmartphoneActionRegistry.register(OpenTomsStorageAction)
         SmartphoneActionRegistry.register(OpenRefinedStorageAction)
         SmartphoneActionRegistry.register(OpenAE2Action)

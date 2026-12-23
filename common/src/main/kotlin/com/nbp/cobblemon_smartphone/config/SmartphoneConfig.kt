@@ -81,6 +81,7 @@ class SmartphoneConfig {
         val enableFishingnav: Boolean = true
         val enableCobbleDollars: Boolean = true
         val enableWaystone: Boolean = true
+        val enableXaeroWorldMap: Boolean = true
         val enableTomsStorage: Boolean = true
         val enableRefinedStorage: Boolean = true
         val enableAE2: Boolean = true

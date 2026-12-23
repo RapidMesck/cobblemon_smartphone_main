@@ -67,6 +67,13 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.cobblemon_smartphone]]
+modId = "xaeroworldmap"
+type = "optional"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.cobblemon_smartphone]]
 modId = "rctmod"
 type = "optional"
 versionRange = "[0,)"

@@ -14,7 +14,7 @@ object SmartphoneThemeRegistry {
         "ae2", "app_store", "calculator", "calendar", "cloud", "cobbledollars", "crafting", "fishnav", "gps", "heal",
         "notes", "patchouli", "pc", "pokedex", "pokeinfo", "pokenav", "refinedstorage",
         "rotom", "social", "structure_compass", "toms_storage", "trainer",
-        "waystone", "wireless"
+        "waystone", "wireless", "world_map"
     )
 
     val STANDARD_BUTTON_ACTIONS = mapOf(
@@ -40,7 +40,8 @@ object SmartphoneThemeRegistry {
         "toms_storage" to listOf("cobblemon_smartphone:toms_storage_terminal"),
         "trainer" to listOf("cobblemon_smartphone:rct_trainer_card"),
         "waystone" to listOf("cobblemon_smartphone:waystones_warp_stone"),
-        "wireless" to listOf("cobblemon_smartphone:wireless")
+        "wireless" to listOf("cobblemon_smartphone:wireless"),
+        "world_map" to listOf("cobblemon_smartphone:xaero_world_map")
     )
 
     private fun resolveClientResourceManager(): ResourceManager? {
